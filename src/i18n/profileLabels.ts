@@ -61,3 +61,13 @@ export function employmentChoiceLabel(value: string | null | undefined): string 
 export function locationTypeChoiceLabel(value: string | null | undefined): string {
   return knownChoice(value, LOCATION_TYPE_KEYS);
 }
+
+/** Built-in package tiers. Any other name stays as stored. */
+export function packageTierLabel(name: string | null | undefined): string {
+  const trimmed = name?.trim() ?? '';
+  const key = trimmed.toLowerCase();
+  if (key === 'basic') return t('work.packageBasic');
+  if (key === 'standard') return t('work.packageStandard');
+  if (key === 'premium') return t('work.packagePremium');
+  return trimmed;
+}

@@ -35,6 +35,7 @@ import { toImageSource } from '../../utils/image';
 import UserAvatar from '../../components/ui/UserAvatar';
 import { coerceByteSize, formatBytes } from '../../utils/formatBytes';
 import { colors, spacing, radius, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 import {
   CHAT_POLL_MS,
   MAX_MESSAGE_ATTACHMENTS,
@@ -56,7 +57,6 @@ import { clearChatPushViewing, renewChatPushViewing } from '../../lib/chatPushRu
 import { mergeChatMessages } from '../../lib/mergeChatMessages';
 import { createClientId } from '../../lib/clientId';
 import { systemChatText } from '../../i18n/noticeCopy';
-import { t } from '../../i18n/runtime';
 import { ApiError } from '../../lib/apiClient';
 import {
   pickLocalDocument,
@@ -177,7 +177,7 @@ function AttachmentBlocks({
               activeOpacity={0.85}
               onPress={() => onOpenImage(a.id)}
               accessibilityRole="imagebutton"
-              accessibilityLabel="Open photo"
+              accessibilityLabel={t('chat.openPhoto')}
             >
               <Image
                 source={toImageSource(a.url ?? '')}
@@ -208,7 +208,7 @@ function AttachmentBlocks({
               onPress={() => {
                 if (!url) return;
                 void Linking.openURL(url).catch(() => {
-                  Alert.alert('Could not open file', 'Please try again later.');
+                  Alert.alert(t('chat.couldNotOpenFile'), t('chat.tryLater'));
                 });
               }}
               disabled={!url}
@@ -223,7 +223,7 @@ function AttachmentBlocks({
                   style={[styles.docName, isMe && styles.docNameMe]}
                   numberOfLines={2}
                 >
-                  {a.fileName || 'Document'}
+                  {a.fileName || t('chat.document')}
                 </Text>
                 {size != null ? (
                   <Text style={[styles.docSize, isMe && styles.docSizeMe]}>
@@ -729,8 +729,8 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       }
     } catch (e) {
       Alert.alert(
-        viewerArchived ? 'Could not unarchive' : 'Could not archive',
-        e instanceof Error ? e.message : 'Please try again.',
+        t(viewerArchived ? 'chat.couldNotUnarchive' : 'chat.couldNotArchive'),
+        e instanceof Error ? e.message : t('chat.pleaseTry'),
       );
     } finally {
       setManaging(false);
@@ -746,8 +746,8 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       navigation.goBack();
     } catch (e) {
       Alert.alert(
-        'Could not delete',
-        e instanceof Error ? e.message : 'Please try again.',
+        t('chat.couldNotDelete'),
+        e instanceof Error ? e.message : t('chat.pleaseTry'),
       );
     } finally {
       setManaging(false);
@@ -756,17 +756,17 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
 
   const openChatMenu = () => {
     if (managing) return;
-    Alert.alert('Conversation', undefined, [
+    Alert.alert(t('chat.conversation'), undefined, [
       {
-        text: viewerArchived ? 'Unarchive conversation' : 'Archive conversation',
+        text: viewerArchived ? t('chat.unarchive') : t('chat.archiveConversation'),
         onPress: () => void archiveOrUnarchive(),
       },
       {
-        text: 'Delete conversation',
+        text: t('chat.deleteConversation'),
         style: 'destructive',
         onPress: () => setDeleteConfirmVisible(true),
       },
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('common.cancel'), style: 'cancel' },
     ]);
   };
 
@@ -780,7 +780,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
     if (!started.userId || isStale(started.userId, started.epoch)) return;
 
     if (trimmed.length > MESSAGE_BODY_MAX_LENGTH) {
-      setToast('Message is too long. Please make it shorter.');
+      setToast(t('chat.tooLong'));
       return;
     }
     if (pending.length > MAX_MESSAGE_ATTACHMENTS) {
@@ -820,7 +820,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
           file.error =
             uploadError instanceof Error
               ? uploadError.message
-              : 'Upload failed';
+              : t('chat.uploadFailed');
           if (live()) {
             setPendingAttachments(pending.map((item) => ({ ...item })));
           }
@@ -859,11 +859,11 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       const message =
         e instanceof ApiError || e instanceof Error
           ? e.message
-          : 'Please try again.';
+          : t('chat.pleaseTry');
       if (/too long/i.test(message)) {
-        setToast('Message is too long. Please make it shorter.');
+        setToast(t('chat.tooLong'));
       } else {
-        Alert.alert('Could not send', message);
+        Alert.alert(t('chat.couldNotSend'), message);
       }
     } finally {
       if (live()) {
@@ -904,7 +904,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       }
       if (rejected.length > 0) {
         queueMicrotask(() =>
-          Alert.alert('Some files were not added', rejected.join('\n')),
+          Alert.alert(t('chat.someFiles'), rejected.join('\n')),
         );
       }
       return [...prev, ...next];
@@ -916,7 +916,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
     const room = MAX_MESSAGE_ATTACHMENTS - pendingAttachments.length;
     if (room < 1) {
       Alert.alert(
-        'Attachment limit',
+        t('chat.attachLimit'),
         `You can attach up to ${MAX_MESSAGE_ATTACHMENTS} files in one message.`,
       );
       return;
@@ -933,8 +933,8 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       if (prepared.length > 0) addPendingFiles(prepared, 'image');
     } catch (e) {
       Alert.alert(
-        'Could not attach',
-        e instanceof Error ? e.message : 'Could not attach image.',
+        t('chat.couldNotAttach'),
+        e instanceof Error ? e.message : t('chat.couldNotAttachImage'),
       );
     } finally {
       setAttaching(false);
@@ -946,7 +946,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
     const room = MAX_MESSAGE_ATTACHMENTS - pendingAttachments.length;
     if (room < 1) {
       Alert.alert(
-        'Attachment limit',
+        t('chat.attachLimit'),
         `You can attach up to ${MAX_MESSAGE_ATTACHMENTS} files in one message.`,
       );
       return;
@@ -957,8 +957,8 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       if (local) addPendingFiles([local], 'document');
     } catch (e) {
       Alert.alert(
-        'Could not attach',
-        e instanceof Error ? e.message : 'Could not attach file.',
+        t('chat.couldNotAttach'),
+        e instanceof Error ? e.message : t('chat.couldNotAttachFile'),
       );
     } finally {
       setAttaching(false);
@@ -997,8 +997,8 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       return;
     }
     Alert.alert(
-      'Job details',
-      'A linked work request is not available for this engagement yet.',
+      t('chat.jobDetails'),
+      t('chat.jobDetailsBody'),
     );
   };
 
@@ -1006,12 +1006,12 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
     return (
       <ScreenContainer>
         <View style={styles.missingWrap}>
-          <Text style={styles.missingText}>Conversation not found</Text>
+          <Text style={styles.missingText}>{t('chat.notFound')}</Text>
           <TouchableOpacity
             onPress={() => navigation.goBack()}
             style={styles.missingBack}
           >
-            <Text style={styles.missingBackText}>Go back</Text>
+            <Text style={styles.missingBackText}>{t('profile.goBack')}</Text>
           </TouchableOpacity>
         </View>
       </ScreenContainer>
@@ -1064,14 +1064,14 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
             <ActivityIndicator
               size="small"
               color={colors.primary}
-              accessibilityLabel="Updating conversation"
+              accessibilityLabel={t('chat.updating')}
             />
           ) : null}
         {work ? (
           <TouchableOpacity
             style={styles.backButton}
             onPress={() => setJobSheetOpen(true)}
-            accessibilityLabel="Job overview"
+            accessibilityLabel={t('chat.jobOverview')}
           >
             <Ionicons name="briefcase-outline" size={20} color={colors.text} />
           </TouchableOpacity>
@@ -1080,7 +1080,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
           style={styles.backButton}
           onPress={openChatMenu}
           disabled={managing}
-          accessibilityLabel="Conversation options"
+          accessibilityLabel={t('chat.options')}
         >
           {managing ? (
             <ActivityIndicator size="small" color={colors.primary} />
@@ -1103,7 +1103,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                   key={star}
                   onPress={() => openRateReview(star)}
                   hitSlop={6}
-                  accessibilityLabel={`Rate ${star} stars`}
+                  accessibilityLabel={t('chat.rateStars', { count: star })}
                 >
                   <Ionicons
                     name="star-outline"
@@ -1113,7 +1113,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                 </TouchableOpacity>
               ))}
             </View>
-            <Text style={styles.rateTitle}>Rate this job</Text>
+            <Text style={styles.rateTitle}>{t('work.rateJob')}</Text>
             <Text style={styles.rateSubtitle}>
               Share feedback on {work?.title ?? 'this completed work'}
             </Text>
@@ -1139,7 +1139,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                 />
               ))}
             </View>
-            <Text style={styles.rateTitle}>Your rating</Text>
+            <Text style={styles.rateTitle}>{t('work.yourRating')}</Text>
             <Text style={styles.rateSubtitle}>
               Thanks — this job chat is archived for you.
             </Text>
@@ -1223,7 +1223,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                   return (
                     <View style={styles.newMessagesDivider}>
                       <View style={styles.newMessagesLine} />
-                      <Text style={styles.newMessagesLabel}>New Messages</Text>
+                      <Text style={styles.newMessagesLabel}>{t('chat.newMessagesTitle')}</Text>
                       <View style={styles.newMessagesLine} />
                     </View>
                   );
@@ -1304,7 +1304,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                 }}
                 activeOpacity={0.85}
               >
-                <Text style={styles.newMessagesChipText}>New messages</Text>
+                <Text style={styles.newMessagesChipText}>{t('chat.newMessages')}</Text>
                 <Ionicons name="chevron-down" size={16} color={colors.white} />
               </TouchableOpacity>
             ) : null}
@@ -1313,13 +1313,13 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
 
         {loadFailed && !conversation && !loading ? (
           <View style={styles.readOnlyBar}>
-            <Text style={styles.readOnlyText}>Could not load this conversation.</Text>
+            <Text style={styles.readOnlyText}>{t('chat.loadConversation')}</Text>
             <TouchableOpacity
               onPress={() => void refreshLatest({ initial: true })}
               accessibilityRole="button"
-              accessibilityLabel="Try again"
+              accessibilityLabel={t('chat.tryAgain')}
             >
-              <Text style={styles.retryText}>Try again</Text>
+              <Text style={styles.retryText}>{t('chat.tryAgain')}</Text>
             </TouchableOpacity>
           </View>
         ) : conversation && !writable ? (
@@ -1376,7 +1376,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                       hitSlop={8}
                       disabled={sending}
                       accessibilityRole="button"
-                      accessibilityLabel={`Remove ${a.fileName}`}
+                      accessibilityLabel={t('chat.removeFile', { name: a.fileName })}
                     >
                       <Ionicons
                         name="close-circle"
@@ -1406,7 +1406,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                 onPress={onAttach}
                 disabled={attaching || sending}
                 accessibilityRole="button"
-                accessibilityLabel="Add attachment"
+                accessibilityLabel={t('work.addAttachment')}
               >
                 {attaching ? (
                   <ActivityIndicator size="small" color={colors.primary} />
@@ -1420,7 +1420,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
               </TouchableOpacity>
               <TextInput
                 style={styles.input}
-                placeholder="Type a message..."
+                placeholder={t('chat.typeMessage')}
                 placeholderTextColor={colors.textSecondary}
                 value={text}
                 onChangeText={setText}
@@ -1436,7 +1436,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                 onPress={() => void send()}
                 disabled={!canSend}
                 accessibilityRole="button"
-                accessibilityLabel="Send message"
+                accessibilityLabel={t('chat.send')}
               >
                 <Ionicons name="send" size={20} color={colors.white} />
               </TouchableOpacity>
@@ -1447,7 +1447,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
 
       <ConfirmActionModal
         visible={deleteConfirmVisible}
-        title="Delete conversation"
+        title={t('chat.deleteConversation')}
         message="This removes the conversation from your inbox. The other person keeps their copy."
         confirmLabel="Delete"
         danger
@@ -1513,7 +1513,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
               activeOpacity={0.85}
             >
               <Ionicons name="image-outline" size={20} color={colors.text} />
-              <Text style={styles.attachMenuText}>Photo</Text>
+              <Text style={styles.attachMenuText}>{t('chat.photo')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.attachMenuItem}
@@ -1525,14 +1525,14 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                 size={20}
                 color={colors.text}
               />
-              <Text style={styles.attachMenuText}>PDF / Document</Text>
+              <Text style={styles.attachMenuText}>{t('chat.pdf')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.attachMenuItem, styles.attachMenuCancel]}
               onPress={() => setAttachMenuOpen(false)}
               activeOpacity={0.85}
             >
-              <Text style={styles.attachMenuCancelText}>Cancel</Text>
+              <Text style={styles.attachMenuCancelText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>

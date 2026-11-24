@@ -36,6 +36,7 @@ import { shareProfile } from '../../utils/shareProfile';
 import { openUserProfile } from '../../utils/openUserProfile';
 import { colors, spacing, radius, typography } from '../../theme';
 import { t } from '../../i18n/runtime';
+import { packageTierLabel } from '../../i18n/profileLabels';
 import { ProfileTab, Post } from '../../data/types';
 import { useConnections } from '../../context/ConnectionsContext';
 import { useMyProfile } from '../../context/ProfileContext';
@@ -534,7 +535,7 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
                       </Text>
                       {service.packages.map((pkg) => (
                         <View key={pkg.name} style={styles.priceRow}>
-                          <Text style={styles.priceLabel}>{pkg.name}</Text>
+                          <Text style={styles.priceLabel}>{packageTierLabel(pkg.name)}</Text>
                           <View style={styles.priceValueRow}>
                             <MoneyAmount
                               amount={

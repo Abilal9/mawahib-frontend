@@ -17,6 +17,7 @@ import ScreenContainer from '../../components/ui/ScreenContainer';
 import { toImageSource } from '../../utils/image';
 import UserAvatar from '../../components/ui/UserAvatar';
 import { colors, spacing, radius, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 import {
   conversationPreview,
   messageService,
@@ -39,9 +40,9 @@ function formatTime(dateStr: string | null): string {
 }
 
 function typeBadge(type: ApiConversation['type']): string {
-  if (type === 'work') return 'Job';
-  if (type === 'connection') return 'Connection';
-  return 'Support';
+  if (type === 'work') return t('chat.job');
+  if (type === 'connection') return t('chat.connection');
+  return t('chat.support');
 }
 
 export default function ArchivedConversationsScreen({
@@ -169,7 +170,7 @@ export default function ArchivedConversationsScreen({
         >
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Archived</Text>
+        <Text style={styles.headerTitle}>{t('chat.archivedTitle')}</Text>
         <View style={styles.headerBtn} />
       </View>
 
@@ -186,17 +187,17 @@ export default function ArchivedConversationsScreen({
           ListEmptyComponent={
             loadError ? (
               <View style={styles.emptyWrap}>
-                <Text style={styles.empty}>Could not load archived conversations.</Text>
+                <Text style={styles.empty}>{t('chat.loadArchived')}</Text>
                 <TouchableOpacity
                   onPress={() => void load()}
                   accessibilityRole="button"
-                  accessibilityLabel="Try again"
+                  accessibilityLabel={t('chat.tryAgain')}
                 >
-                  <Text style={styles.retry}>Try again</Text>
+                  <Text style={styles.retry}>{t('chat.tryAgain')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
-              <Text style={styles.empty}>No archived conversations.</Text>
+              <Text style={styles.empty}>{t('chat.noArchived')}</Text>
             )
           }
           renderItem={({ item }) => {

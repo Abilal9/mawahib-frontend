@@ -24,6 +24,8 @@ import ConfirmActionModal from '../../components/ui/ConfirmActionModal';
 import SuccessConfirmationModal from '../../components/ui/SuccessConfirmationModal';
 import { getAppliedLocale } from '../../i18n/runtime';
 import { colors, spacing, radius, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
+import { packageTierLabel } from '../../i18n/profileLabels';
 import {
   isCalendarDayBlocked,
   isBeforeCurrentMonth,
@@ -296,8 +298,8 @@ export default function RequestServiceScreen({
     if (submitting) return;
     if (attachments.length >= WORK_REQUEST_ATTACHMENT_MAX_COUNT) {
       Alert.alert(
-        'Too many files',
-        `You can attach up to ${WORK_REQUEST_ATTACHMENT_MAX_COUNT} files.`,
+        t('work.tooManyFiles'),
+        t('work.fileLimit', { count: WORK_REQUEST_ATTACHMENT_MAX_COUNT }),
       );
       return;
     }
@@ -305,7 +307,7 @@ export default function RequestServiceScreen({
       const picked = await promptPickWorkRequestFile();
       if (!picked) return;
       if ('error' in picked) {
-        Alert.alert('Could not attach file', picked.error);
+        Alert.alert(t('work.attachFailed'), picked.error);
         return;
       }
       setAttachments((prev) => [
@@ -433,7 +435,7 @@ export default function RequestServiceScreen({
             Provider not found
           </Text>
           <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: spacing.lg }}>
-            <Text style={{ ...typography.bodyMedium, color: colors.primary }}>Go back</Text>
+            <Text style={{ ...typography.bodyMedium, color: colors.primary }}>{t('profile.goBack')}</Text>
           </TouchableOpacity>
         </View>
       </ScreenContainer>
@@ -479,9 +481,9 @@ export default function RequestServiceScreen({
         >
           {step === 1 ? (
             <>
-              <Text style={styles.pageTitle}>Request a Service</Text>
+              <Text style={styles.pageTitle}>{t('shell.requestService')}</Text>
 
-              <Text style={styles.label}>Service</Text>
+              <Text style={styles.label}>{t('work.service')}</Text>
               <TouchableOpacity
                 style={styles.selectField}
                 onPress={() => setServiceSheetOpen(true)}
@@ -493,7 +495,7 @@ export default function RequestServiceScreen({
                     !selectedService && styles.selectPlaceholder,
                   ]}
                 >
-                  {selectedService?.title ?? 'Select a Service'}
+                  {selectedService?.title ?? t('shell.selectService')}
                 </Text>
                 <Ionicons name="chevron-down" size={20} color={colors.textSecondary} />
               </TouchableOpacity>
@@ -501,7 +503,7 @@ export default function RequestServiceScreen({
               {selectedService ? (
                 <>
                   <Text style={[styles.pageTitle, styles.sectionTitleSpaced]}>
-                    Choose a Package
+                    {t('shell.choosePackage')}
                   </Text>
                   {selectedService.packages.map((pkg) => {
                     const active = selectedPackage === pkg.name;
@@ -518,7 +520,7 @@ export default function RequestServiceScreen({
                           ) : null}
                         </View>
                         <Text style={[styles.packageName, active && styles.packageNameActive]}>
-                          {pkg.name}
+                          {packageTierLabel(pkg.name)}
                         </Text>
                         <View style={styles.priceInline}>
                           <MoneyAmount
@@ -538,9 +540,9 @@ export default function RequestServiceScreen({
 
           {step === 2 ? (
             <>
-              <Text style={styles.pageTitle}>Add Optional Add-Ons</Text>
+              <Text style={styles.pageTitle}>{t('shell.optionalAddons')}</Text>
               {(selectedService?.addons ?? []).length === 0 ? (
-                <Text style={styles.emptyHint}>No add-ons for this service.</Text>
+                <Text style={styles.emptyHint}>{t('shell.noServiceAddons')}</Text>
               ) : (
                 (selectedService?.addons ?? []).map((addon) => {
                   const checked = selectedAddonIds.includes(addon.id);
@@ -573,12 +575,12 @@ export default function RequestServiceScreen({
 
           {step === 3 ? (
             <>
-              <Text style={styles.pageTitle}>Your Project Details</Text>
+              <Text style={styles.pageTitle}>{t('shell.projectDetails')}</Text>
               <TextInput
                 style={[styles.input, styles.notesInput]}
                 value={notes}
                 onChangeText={setNotes}
-                placeholder="Describe your vision, goals, and any important context..."
+                placeholder={t('shell.projectPlaceholder')}
                 placeholderTextColor={colors.textSecondary}
                 multiline
                 textAlignVertical="top"
@@ -589,7 +591,7 @@ export default function RequestServiceScreen({
           {step === 4 ? (
             <>
               <View style={styles.attachmentsHeader}>
-                <Text style={styles.pageTitleInline}>Attachments</Text>
+                <Text style={styles.pageTitleInline}>{t('work.attachments')}</Text>
                 <TouchableOpacity onPress={addAttachment} hitSlop={8}>
                   <Ionicons name="add" size={28} color={colors.primary} />
                 </TouchableOpacity>
@@ -622,7 +624,7 @@ export default function RequestServiceScreen({
 
           {step === 5 ? (
             <>
-              <Text style={styles.pageTitle}>Set a Deadline</Text>
+              <Text style={styles.pageTitle}>{t('shell.setDeadline')}</Text>
               <View style={styles.segment}>
                 {(['deadline', 'duration'] as ScheduleMode[]).map((mode) => {
                   const active = scheduleMode === mode;
@@ -797,27 +799,27 @@ export default function RequestServiceScreen({
 
           {step === 6 ? (
             <>
-              <Text style={styles.pageTitle}>Set Location</Text>
+              <Text style={styles.pageTitle}>{t('shell.setLocation')}</Text>
 
-              <Text style={styles.label}>Country</Text>
+              <Text style={styles.label}>{t('shell.country')}</Text>
               <TextInput
                 style={styles.input}
                 value={country}
                 onChangeText={setCountry}
-                placeholder="Country"
+                placeholder={t('shell.country')}
                 placeholderTextColor={colors.textSecondary}
               />
 
-              <Text style={styles.label}>City</Text>
+              <Text style={styles.label}>{t('shell.city')}</Text>
               <TextInput
                 style={styles.input}
                 value={city}
                 onChangeText={setCity}
-                placeholder="City"
+                placeholder={t('shell.city')}
                 placeholderTextColor={colors.textSecondary}
               />
 
-              <Text style={styles.label}>Google maps link</Text>
+              <Text style={styles.label}>{t('shell.mapsLink')}</Text>
               <View style={styles.clearableField}>
                 <TextInput
                   style={[styles.input, styles.clearableInput]}
@@ -844,12 +846,12 @@ export default function RequestServiceScreen({
                 </Text>
               ) : null}
 
-              <Text style={styles.label}>Location Details</Text>
+              <Text style={styles.label}>{t('shell.locationDetails')}</Text>
               <TextInput
                 style={[styles.input, styles.locationDetails]}
                 value={locationDetails}
                 onChangeText={setLocationDetails}
-                placeholder="Landmarks, floor, access notes..."
+                placeholder={t('shell.locationDetailsPlaceholder')}
                 placeholderTextColor={colors.textSecondary}
                 multiline
                 textAlignVertical="top"
@@ -859,16 +861,16 @@ export default function RequestServiceScreen({
 
           {step === 7 ? (
             <>
-              <Text style={styles.pageTitle}>Review & Send</Text>
+              <Text style={styles.pageTitle}>{t('work.reviewSend')}</Text>
 
               <ReviewRow
-                label="Service"
+                label={t('work.service')}
                 onEdit={() => setStep(1)}
                 value={selectedService?.title ?? '—'}
               />
-              <ReviewRow label="Package selected" onEdit={() => setStep(1)}>
+              <ReviewRow label={t('shell.packageSelected')} onEdit={() => setStep(1)}>
                 <View style={styles.reviewPackageRow}>
-                  <Text style={styles.reviewValue}>{selectedPackage ?? '—'}</Text>
+                  <Text style={styles.reviewValue}>{selectedPackage ? packageTierLabel(selectedPackage) : '—'}</Text>
                   <View style={styles.priceInline}>
                     <MoneyAmount
                       amount={packagePrice}
@@ -879,7 +881,7 @@ export default function RequestServiceScreen({
                 </View>
               </ReviewRow>
               {selectedAddons.length > 0 ? (
-                <ReviewRow label="Add-ons" onEdit={() => setStep(2)}>
+                <ReviewRow label={t('work.addonsTitle')} onEdit={() => setStep(2)}>
                   {selectedAddons.map((addon) => (
                     <View key={addon.id} style={styles.reviewPackageRow}>
                       <Text style={styles.reviewValue}>{addon.title}</Text>
@@ -894,21 +896,21 @@ export default function RequestServiceScreen({
                   ))}
                 </ReviewRow>
               ) : null}
-              <ReviewRow label="Base price">
+              <ReviewRow label={t('shell.basePrice')}>
                 <MoneyAmount
                   amount={packagePrice}
                   currency={objectCurrency}
                   size={14}
                 />
               </ReviewRow>
-              <ReviewRow label="Add-ons">
+              <ReviewRow label={t('work.addonsTitle')}>
                 <MoneyAmount
                   amount={addonSubtotal}
                   currency={objectCurrency}
                   size={14}
                 />
               </ReviewRow>
-              <ReviewRow label="Total">
+              <ReviewRow label={t('work.total')}>
                 <MoneyAmount
                   amount={requestTotal}
                   currency={objectCurrency}
@@ -921,13 +923,13 @@ export default function RequestServiceScreen({
                 value={dateSummary || 'Not set'}
               />
               <ReviewRow
-                label="Your Request Notes"
+                label={t('shell.requestNotes')}
                 onEdit={() => setStep(3)}
                 value={notes.trim() || 'No notes'}
               />
-              <ReviewRow label="Attachments" onEdit={() => setStep(4)}>
+              <ReviewRow label={t('work.attachments')} onEdit={() => setStep(4)}>
                 {attachments.length === 0 ? (
-                  <Text style={styles.reviewMuted}>None</Text>
+                  <Text style={styles.reviewMuted}>{t('shell.none')}</Text>
                 ) : (
                   attachments.map((f) => (
                     <View key={f.id} style={styles.reviewFile}>
@@ -938,7 +940,7 @@ export default function RequestServiceScreen({
                 )}
               </ReviewRow>
               <ReviewRow
-                label="Location"
+                label={t('work.location')}
                 onEdit={() => setStep(6)}
                 value={
                   [
@@ -956,7 +958,7 @@ export default function RequestServiceScreen({
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
           {step === 7 ? (
             <Button
-              title={submitting ? 'Sending…' : 'Send Request'}
+              title={submitting ? t('shell.sending') : t('work.sendRequest')}
               fullWidth
               disabled={submitting}
               onPress={() => setConfirmSend(true)}
@@ -964,13 +966,13 @@ export default function RequestServiceScreen({
           ) : showSkip ? (
             <View style={styles.footerRow}>
               <Button
-                title="Skip"
+                title={t('work.skip')}
                 variant="outline"
                 style={styles.skipBtn}
                 onPress={skipStep}
               />
               <Button
-                title="Next"
+                title={t('work.next')}
                 style={styles.footerHalf}
                 disabled={footerPrimaryDisabled}
                 onPress={goNext}
@@ -978,7 +980,7 @@ export default function RequestServiceScreen({
             </View>
           ) : (
             <Button
-              title="Next"
+              title={t('work.next')}
               fullWidth
               disabled={footerPrimaryDisabled}
               onPress={goNext}
@@ -996,14 +998,14 @@ export default function RequestServiceScreen({
         <Pressable style={styles.sheetBackdrop} onPress={() => setServiceSheetOpen(false)}>
           <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Select a Service</Text>
+            <Text style={styles.sheetTitle}>{t('shell.selectService')}</Text>
             <View style={styles.searchRow}>
               <Ionicons name="search" size={18} color={colors.textSecondary} />
               <TextInput
                 style={styles.searchInput}
                 value={serviceQuery}
                 onChangeText={setServiceQuery}
-                placeholder="Search"
+                placeholder={t('shell.search')}
                 placeholderTextColor={colors.textSecondary}
               />
             </View>
@@ -1040,9 +1042,9 @@ export default function RequestServiceScreen({
 
       <ConfirmActionModal
         visible={confirmSend}
-        title="Send Request?"
-        message="Your service request will be sent to this provider."
-        confirmLabel="Send Request"
+        title={t('shell.sendServiceTitle')}
+        message={t('shell.sendServiceBody')}
+        confirmLabel={t('work.sendRequest')}
         busy={submitting}
         onCancel={() => setConfirmSend(false)}
         onConfirm={() => {

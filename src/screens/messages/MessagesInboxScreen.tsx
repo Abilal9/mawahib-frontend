@@ -19,6 +19,7 @@ import ConversationSwipeRow from '../../components/messaging/ConversationSwipeRo
 import { toImageSource } from '../../utils/image';
 import UserAvatar from '../../components/ui/UserAvatar';
 import { colors, spacing, radius, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 import { INBOX_POLL_MS } from '../../config/messaging';
 import { usePolling } from '../../hooks/usePolling';
 import {
@@ -45,9 +46,9 @@ function formatTime(dateStr: string | null): string {
 }
 
 function typeBadge(type: ApiConversation['type']): string {
-  if (type === 'work') return 'Job';
-  if (type === 'connection') return 'Connection';
-  return 'Support';
+  if (type === 'work') return t('chat.job');
+  if (type === 'connection') return t('chat.connection');
+  return t('chat.support');
 }
 
 export default function MessagesInboxScreen({
@@ -139,8 +140,8 @@ export default function MessagesInboxScreen({
       setArchiveTargetId(null);
     } catch (e) {
       Alert.alert(
-        'Could not archive',
-        e instanceof Error ? e.message : 'Please try again.',
+        t('chat.couldNotArchive'),
+        e instanceof Error ? e.message : t('chat.pleaseTry'),
       );
     } finally {
       setBusy(false);
@@ -158,8 +159,8 @@ export default function MessagesInboxScreen({
       setDeleteTargetId(null);
     } catch (e) {
       Alert.alert(
-        'Could not delete',
-        e instanceof Error ? e.message : 'Please try again.',
+        t('chat.couldNotDelete'),
+        e instanceof Error ? e.message : t('chat.pleaseTry'),
       );
     } finally {
       setBusy(false);
@@ -170,12 +171,12 @@ export default function MessagesInboxScreen({
     <ScreenContainer padded={false} safeBottom={false}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Messages</Text>
+        <Text style={styles.headerTitle}>{t('chat.messages')}</Text>
         <TouchableOpacity
           style={styles.headerBtn}
           onPress={() => navigation.navigate('ArchivedConversations')}
           hitSlop={8}
-          accessibilityLabel="Archived conversations"
+          accessibilityLabel={t('chat.archived')}
         >
           <Ionicons name="archive-outline" size={24} color={colors.text} />
         </TouchableOpacity>
@@ -202,19 +203,18 @@ export default function MessagesInboxScreen({
           ListEmptyComponent={
             loadError ? (
               <View style={styles.emptyWrap}>
-                <Text style={styles.empty}>Could not load conversations.</Text>
+                <Text style={styles.empty}>{t('chat.loadFailed')}</Text>
                 <TouchableOpacity
                   onPress={() => void load('refresh')}
                   accessibilityRole="button"
-                  accessibilityLabel="Try again"
+                  accessibilityLabel={t('chat.tryAgain')}
                 >
-                  <Text style={styles.retry}>Try again</Text>
+                  <Text style={styles.retry}>{t('chat.tryAgain')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
               <Text style={styles.empty}>
-                No conversations yet. Connect with someone or start a job to
-                message here.
+                {t('chat.noConversations')}
               </Text>
             )
           }
@@ -222,8 +222,8 @@ export default function MessagesInboxScreen({
             const unread = isConversationUnread(item);
             const name =
               item.type === 'work' && item.workContext?.title
-                ? item.peer?.displayName ?? 'Job chat'
-                : item.peer?.displayName ?? 'Conversation';
+                ? item.peer?.displayName ?? t('chat.jobChat')
+                : item.peer?.displayName ?? t('chat.conversation');
             const subtitle = conversationPreview(item);
             return (
               <ConversationSwipeRow
@@ -286,9 +286,9 @@ export default function MessagesInboxScreen({
 
       <ConfirmActionModal
         visible={archiveTargetId != null}
-        title="Archive Conversation?"
-        message="This conversation will be moved to your Archived Conversations. You can restore it at any time."
-        confirmLabel="Archive"
+        title={t('chat.archiveTitle')}
+        message={t('chat.archiveBody')}
+        confirmLabel={t('chat.archive')}
         busy={busy}
         onCancel={() => setArchiveTargetId(null)}
         onConfirm={() => void confirmArchive()}
@@ -296,9 +296,9 @@ export default function MessagesInboxScreen({
 
       <ConfirmActionModal
         visible={deleteTargetId != null}
-        title="Delete Conversation?"
-        message="This will remove the conversation from your inbox. This only affects your account."
-        confirmLabel="Delete"
+        title={t('chat.deleteTitle')}
+        message={t('chat.deleteBody')}
+        confirmLabel={t('common.delete')}
         danger
         busy={busy}
         onCancel={() => setDeleteTargetId(null)}

@@ -15,6 +15,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import {
   REPORT_REASONS,
+  reportReasonLabel,
   reportCanSend,
   reportResultMessage,
   submitContentReport,
@@ -44,6 +45,7 @@ import DocumentViewerModal, {
 import EngagementReviewPrompt from '../../components/job/EngagementReviewPrompt';
 import { colors, spacing, radius, typography, fontFamily } from '../../theme';
 import { t } from '../../i18n/runtime';
+import { packageTierLabel } from '../../i18n/profileLabels';
 import {
   normalizeMoneyInputEditing,
   parseMoneyInput,
@@ -195,6 +197,13 @@ const EVENT_LABEL: Record<WorkRequestEvent['type'], string> = {
   note: 'Note',
 };
 
+function deadlineModeLabel(id: DeadlineType): string {
+  if (id === 'exact_date') return t('shell.exact');
+  if (id === 'date_range') return t('work.range');
+  if (id === 'duration') return t('work.durationMode');
+  return t('work.flexible');
+}
+
 const DEADLINE_MODES: { id: DeadlineType; label: string }[] = [
   { id: 'exact_date', label: 'Exact' },
   { id: 'date_range', label: 'Range' },
@@ -320,7 +329,9 @@ function PriceBreakdown({
               <MoneyRow
                 label={
                   hasPackage
-                    ? `Package · ${terms.packageName || terms.packageTier}`
+                    ? t('shell.packageLine', {
+                        name: packageTierLabel(terms.packageName || terms.packageTier),
+                      })
                     : 'Base price'
                 }
                 money={terms.money}
@@ -364,7 +375,7 @@ function TermsBlock({
     ? deadlineChanged(terms.deadline, compareWith.deadline)
     : false;
   const priceLabel =
-    terms.packageName || terms.packageTier ? 'Package Price' : 'Base Price';
+    terms.packageName || terms.packageTier ? t('shell.packagePrice') : t('shell.basePriceLabel');
   const deadlineLabel = formatDeadline(terms.deadline);
 
   return (
@@ -393,7 +404,7 @@ function TermsBlock({
       {terms.packageName || terms.packageTier ? (
         <Row
           label="Package"
-          value={terms.packageName || terms.packageTier || ''}
+          value={packageTierLabel(terms.packageName || terms.packageTier)}
         />
       ) : null}
       {addons.map((addon) => (
@@ -1374,7 +1385,7 @@ export default function WorkRequestDetailScreen({
       title: 'Request Changes?',
       message:
         'Your proposed terms will be sent to the other party for review.',
-      confirmLabel: 'Send Changes',
+      confirmLabel: t('shell.sendChanges'),
       successKey: 'changesRequested',
       landingOverride: { tab: jobsTab, section: 'requests' },
       run: () => requestChanges(request.id, proposedTerms, comment),
@@ -1453,17 +1464,17 @@ export default function WorkRequestDetailScreen({
 
         <View style={styles.partiesCard}>
           <PartyRow
-            label="From"
+            label={t('shell.from')}
             name={request.sender.displayName}
-            hint={request.senderUserId === viewerId ? 'You' : undefined}
+            hint={request.senderUserId === viewerId ? t('shell.you') : undefined}
             onPress={() =>
               openUserProfile(navigation, request.senderUserId, me.id)
             }
           />
           <PartyRow
-            label="To"
+            label={t('shell.to')}
             name={request.recipient.displayName}
-            hint={request.recipientUserId === viewerId ? 'You' : undefined}
+            hint={request.recipientUserId === viewerId ? t('shell.you') : undefined}
             onPress={() =>
               openUserProfile(navigation, request.recipientUserId, me.id)
             }
@@ -1895,9 +1906,9 @@ export default function WorkRequestDetailScreen({
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              <Text style={styles.modalTitle}>Propose changes</Text>
+              <Text style={styles.modalTitle}>{t('shell.proposeChanges')}</Text>
 
-              <Text style={styles.fieldLabel}>Deadline</Text>
+              <Text style={styles.fieldLabel}>{t('work.deadline')}</Text>
               <View style={styles.modeToggle}>
                 {DEADLINE_MODES.map((mode) => {
                   const active = deadlineMode === mode.id;
@@ -1914,7 +1925,7 @@ export default function WorkRequestDetailScreen({
                           active && styles.modeBtnTextActive,
                         ]}
                       >
-                        {mode.label}
+                        {deadlineModeLabel(mode.id)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -1924,7 +1935,7 @@ export default function WorkRequestDetailScreen({
               {deadlineMode === 'exact_date' ? (
                 <View style={[styles.dateField, styles.dateFieldActive]}>
                   <Text style={styles.dateFieldValue}>
-                    {exactDate ? formatPickedDate(exactDate) : 'Select date'}
+                    {exactDate ? formatPickedDate(exactDate) : t('work.selectDate')}
                   </Text>
                   <Ionicons
                     name="calendar-outline"
@@ -1946,9 +1957,9 @@ export default function WorkRequestDetailScreen({
                     activeOpacity={0.85}
                   >
                     <View style={styles.durationFieldInner}>
-                      <Text style={styles.durationLabel}>From</Text>
+                      <Text style={styles.durationLabel}>{t('shell.from')}</Text>
                       <Text style={styles.dateFieldValue}>
-                        {rangeFrom ? formatPickedDate(rangeFrom) : 'Select'}
+                        {rangeFrom ? formatPickedDate(rangeFrom) : t('shell.select')}
                       </Text>
                     </View>
                     <Ionicons
@@ -1967,9 +1978,9 @@ export default function WorkRequestDetailScreen({
                     activeOpacity={0.85}
                   >
                     <View style={styles.durationFieldInner}>
-                      <Text style={styles.durationLabel}>To</Text>
+                      <Text style={styles.durationLabel}>{t('shell.to')}</Text>
                       <Text style={styles.dateFieldValue}>
-                        {rangeTo ? formatPickedDate(rangeTo) : 'Select'}
+                        {rangeTo ? formatPickedDate(rangeTo) : t('shell.select')}
                       </Text>
                     </View>
                     <Ionicons
@@ -2028,7 +2039,13 @@ export default function WorkRequestDetailScreen({
                               active && styles.modeBtnTextActive,
                             ]}
                           >
-                            {unit}
+                            {t(
+                              unit === 'days'
+                                ? 'work.days'
+                                : unit === 'weeks'
+                                  ? 'work.weeks'
+                                  : 'work.months',
+                            )}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -2085,7 +2102,7 @@ export default function WorkRequestDetailScreen({
                         {addonsSum ? (
                           <View style={styles.summaryRow}>
                             <Text style={styles.summaryLabel}>
-                              Add-ons (unchanged)
+                              {t('shell.addonsUnchanged')}
                             </Text>
                             <MoneyAmount
                               amount={addonsSum.amount}
@@ -2097,7 +2114,7 @@ export default function WorkRequestDetailScreen({
                         {previewTotal ? (
                           <View style={styles.summaryRow}>
                             <Text style={styles.summaryLabel}>
-                              Total (base + add-ons)
+                              {t('shell.totalWithAddons')}
                             </Text>
                             <MoneyAmount
                               amount={previewTotal.amount}
@@ -2119,9 +2136,9 @@ export default function WorkRequestDetailScreen({
                 </Text>
               ) : null}
 
-              <Text style={styles.fieldLabel}>Comment (optional)</Text>
+              <Text style={styles.fieldLabel}>{t('shell.commentOptional')}</Text>
               <TextInput
-                placeholder="Explain what you changed…"
+                placeholder={t('shell.changePlaceholder')}
                 placeholderTextColor={colors.textSecondary}
                 style={styles.input}
                 multiline
@@ -2130,7 +2147,7 @@ export default function WorkRequestDetailScreen({
               />
 
               <Button
-                title="Send Changes"
+                title={t('shell.sendChanges')}
                 fullWidth
                 disabled={busy || !deadlineReady || !amountReady}
                 onPress={queueSubmitChanges}
@@ -2199,10 +2216,8 @@ export default function WorkRequestDetailScreen({
             onPress={(e) => e.stopPropagation()}
           >
             <View style={styles.sheetHandle} />
-            <Text style={styles.modalTitle}>Report Request</Text>
-            <Text style={styles.reportDescription}>
-              Choose a reason. Add details if you want.
-            </Text>
+            <Text style={styles.modalTitle}>{t('shell.reportRequest')}</Text>
+            <Text style={styles.reportDescription}>{t('shell.reportHelp')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
               {REPORT_REASONS.map((item) => (
                 <TouchableOpacity
@@ -2217,12 +2232,12 @@ export default function WorkRequestDetailScreen({
                     paddingVertical: 8,
                   }}
                 >
-                  <Text>{item.label}</Text>
+                  <Text>{reportReasonLabel(item.id)}</Text>
                 </TouchableOpacity>
               ))}
             </View>
             <TextInput
-              placeholder="Describe what happened..."
+              placeholder={t('shell.reportDetails')}
               placeholderTextColor={colors.textSecondary}
               style={styles.reportInput}
               multiline
@@ -2233,14 +2248,14 @@ export default function WorkRequestDetailScreen({
             {reportNotice ? <Text style={styles.reportHint}>{reportNotice}</Text> : null}
             <View style={styles.reportActions}>
               <Button
-                title="Cancel"
+                title={t('common.cancel')}
                 variant="secondary"
                 style={styles.halfBtn}
                 disabled={reportSubmitting}
                 onPress={closeReportSheet}
               />
               <Button
-                title="Send Report"
+                title={t('shell.sendReport')}
                 style={styles.halfBtn}
                 disabled={reportSubmitting || !reportCanSend(reportReason, reportText)}
                 onPress={() => void submitReport()}
@@ -2289,7 +2304,7 @@ export default function WorkRequestDetailScreen({
             />
             <View style={styles.reportActions}>
               <Button
-                title="Cancel"
+                title={t('common.cancel')}
                 variant="secondary"
                 style={styles.halfBtn}
                 disabled={busy}

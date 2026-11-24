@@ -23,6 +23,7 @@ import ContentReportSheet from '../../components/report/ContentReportSheet';
 import { HIDDEN_BY_MAWAHIB } from '../../lib/hiddenContent';
 import {
   REPORT_REASONS,
+  reportReasonLabel,
   reportCanSend,
   reportResultMessage,
   submitContentReport,
@@ -754,7 +755,7 @@ export default function PostDetailScreen({
                   disabled={reportBusy}
                   style={[styles.reportReason, reportReason === item.id && styles.reportReasonOn]}
                 >
-                  <Text style={styles.reportReasonText}>{item.label}</Text>
+                  <Text style={styles.reportReasonText}>{reportReasonLabel(item.id)}</Text>
                 </TouchableOpacity>
               ))}
             </View>

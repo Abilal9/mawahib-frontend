@@ -8,9 +8,11 @@ import {
   reportResultMessage,
   submitContentReport,
   type ContentReportTarget,
+  reportReasonLabel,
   type ReportReasonId,
 } from '../../lib/contentReports';
 import { colors, spacing, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 
 export default function ContentReportSheet({
   visible,
@@ -74,7 +76,7 @@ export default function ContentReportSheet({
         <Pressable style={styles.backdrop} onPress={close}>
           <Pressable style={styles.sheet} onPress={(event) => event.stopPropagation()}>
             <Text style={styles.title}>{title}</Text>
-            <Text style={styles.description}>Choose a reason. Add details if you want.</Text>
+            <Text style={styles.description}>{t('shell.reportHelp')}</Text>
             <View style={styles.reasons}>
               {REPORT_REASONS.map((item) => (
                 <TouchableOpacity
@@ -83,12 +85,12 @@ export default function ContentReportSheet({
                   onPress={() => setReason(item.id)}
                   style={[styles.reason, reason === item.id && styles.reasonOn]}
                 >
-                  <Text style={styles.reasonText}>{item.label}</Text>
+                  <Text style={styles.reasonText}>{reportReasonLabel(item.id)}</Text>
                 </TouchableOpacity>
               ))}
             </View>
             <TextInput
-              placeholder="Describe the issue..."
+              placeholder={t('shell.reportIssue')}
               placeholderTextColor={colors.textSecondary}
               style={styles.input}
               multiline
@@ -99,8 +101,8 @@ export default function ContentReportSheet({
             />
             {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <View style={styles.actions}>
-              <Button title="Cancel" variant="secondary" style={styles.half} disabled={busy} onPress={close} />
-              <Button title="Send Report" style={styles.half} disabled={busy || !reportCanSend(reason, details)} onPress={() => void send()} />
+              <Button title={t('common.cancel')} variant="secondary" style={styles.half} disabled={busy} onPress={close} />
+              <Button title={t('shell.sendReport')} style={styles.half} disabled={busy || !reportCanSend(reason, details)} onPress={() => void send()} />
             </View>
           </Pressable>
         </Pressable>

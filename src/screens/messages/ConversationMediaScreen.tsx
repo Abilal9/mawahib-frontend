@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import ChatImageLightbox from '../../components/messaging/ChatImageLightbox';
 import { colors, spacing, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 import { messagingApi, type ConversationMediaItem } from '../../services/messagingApi';
 import { getMediaCacheKey } from '../../lib/mediaCacheKey';
 import { toImageSource } from '../../utils/image';
@@ -127,11 +128,11 @@ export default function ConversationMediaScreen({
           onPress={() => navigation.goBack()}
           style={styles.headerBtn}
           hitSlop={8}
-          accessibilityLabel="Back"
+          accessibilityLabel={t('delete.back')}
         >
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Media</Text>
+        <Text style={styles.headerTitle}>{t('chat.media')}</Text>
         <View style={styles.headerBtn} />
       </View>
 
@@ -149,17 +150,17 @@ export default function ConversationMediaScreen({
           ListEmptyComponent={
             loadError ? (
               <View>
-                <Text style={styles.empty}>Could not load media.</Text>
+                <Text style={styles.empty}>{t('chat.loadMedia')}</Text>
                 <TouchableOpacity
                   onPress={() => void loadFirst()}
                   accessibilityRole="button"
-                  accessibilityLabel="Try again"
+                  accessibilityLabel={t('chat.tryAgain')}
                 >
-                  <Text style={styles.retry}>Try again</Text>
+                  <Text style={styles.retry}>{t('chat.tryAgain')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
-              <Text style={styles.empty}>No media has been shared yet.</Text>
+              <Text style={styles.empty}>{t('chat.noMedia')}</Text>
             )
           }
           ListFooterComponent={

@@ -23,6 +23,7 @@ import ContentReportSheet from '../../components/report/ContentReportSheet';
 import { categoryCardLabel } from '../../i18n/catalogLabel';
 import { colors, spacing, radius, typography } from '../../theme';
 import { t } from '../../i18n/runtime';
+import { packageTierLabel } from '../../i18n/profileLabels';
 import {
   servicesApi,
   type ApiServiceReview,
@@ -241,7 +242,7 @@ export default function ServiceDetailScreen({ route, navigation }: ScreenProps<'
                 />
               ) : null}
               {isVisitorView && ownerUserId && ownerUserId !== me.id && profileOffering && profileOffering.status !== 'draft' && profileOffering.status !== 'archived' ? (
-                <TouchableOpacity hitSlop={8} onPress={() => setReportServiceOpen(true)} accessibilityLabel="Report service">
+                <TouchableOpacity hitSlop={8} onPress={() => setReportServiceOpen(true)} accessibilityLabel={t('work.reportService')}>
                   <Ionicons name="flag-outline" size={20} color={colors.text} />
                 </TouchableOpacity>
               ) : null}
@@ -315,7 +316,7 @@ export default function ServiceDetailScreen({ route, navigation }: ScreenProps<'
             {pkg ? (
               <View style={styles.packageCard}>
                 <View style={styles.packageCardHeader}>
-                  <Text style={styles.packageCardName}>{pkg.name}</Text>
+                  <Text style={styles.packageCardName}>{packageTierLabel(pkg.name)}</Text>
                   <View style={styles.packageCardPriceRow}>
                     <MoneyAmount
                       amount={typeof pkg.price === 'number' ? pkg.price : 0}

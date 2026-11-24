@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import Button from '../../components/ui/Button';
 import { colors, spacing, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 import { TabScreenProps } from '../../navigation/types';
 
 export default function MessagesEmptyScreen({ navigation }: TabScreenProps<'MessagesTab'>) {
@@ -15,12 +16,12 @@ export default function MessagesEmptyScreen({ navigation }: TabScreenProps<'Mess
         <View style={styles.illustration}>
           <Ionicons name="chatbubbles-outline" size={72} color={colors.primary} />
         </View>
-        <Text style={styles.title}>No Messages Yet</Text>
+        <Text style={styles.title}>{t('chat.emptyTitle')}</Text>
         <Text style={styles.subtitle}>
           Start a conversation with talented creatives or respond to inquiries about your work.
         </Text>
         <Button
-          title="Explore Talents"
+          title={t('chat.exploreTalents')}
           onPress={() => navigation.navigate('SearchTab')}
           fullWidth
           style={styles.cta}

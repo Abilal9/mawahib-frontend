@@ -4,6 +4,7 @@ import { entryCatalog } from './catalogs/entry';
 import { profileCatalog } from './catalogs/profile';
 import { editorCatalog } from './catalogs/editor';
 import { workCatalog } from './catalogs/work';
+import { shellCatalog } from './catalogs/shell';
 
 export const messages = {
   en: {
@@ -168,6 +169,7 @@ export const messages = {
     ...profileCatalog.en,
     ...editorCatalog.en,
     ...workCatalog.en,
+    ...shellCatalog.en,
   },
   ar: {
     'language.title': 'تغيير اللغة',
@@ -334,6 +336,7 @@ export const messages = {
     ...profileCatalog.ar,
     ...editorCatalog.ar,
     ...workCatalog.ar,
+    ...shellCatalog.ar,
   },
 } as const;
 

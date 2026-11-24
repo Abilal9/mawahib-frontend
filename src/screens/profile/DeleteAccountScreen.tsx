@@ -9,15 +9,12 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import Button from '../../components/ui/Button';
 import { colors, spacing, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 import { ApiError } from '../../lib/apiClient';
 import { createClientId } from '../../lib/clientId';
 import { markDeletionProcessing } from '../../lib/deletionProcessing';
 import {
   classifyDeletionConfirmError,
-  DELETION_UNCERTAIN_BODY,
-  DELETION_UNCERTAIN_TITLE,
-  DELETION_WAIT_BODY,
-  DELETION_WAIT_TITLE,
 } from '../../lib/deletionConfirmFeedback';
 import { copySupportEmail, openSupportEmail, SUPPORT_EMAIL } from '../../lib/supportEmail';
 import { useAuth } from '../../context/AuthContext';
@@ -39,16 +36,10 @@ type DeleteAccountNavigation = NativeStackNavigationProp<{
 }>;
 
 function resolutionHint(blocker: DeletionBlocker): string {
-  if (blocker.code === 'payment_unresolved') {
-    return 'Cancel this deletion request, resolve the payment with the existing payment flow, then request deletion again. A payment already in progress still finishes on its own and still blocks deletion.';
-  }
-  if (blocker.engagementStatus === 'pending_payment') {
-    return 'Cancel the accepted work from that request. You can do that while this deletion request is pending.';
-  }
-  if (blocker.code === 'financial_follow_up_outstanding') {
-    return 'Mawahib still has financial follow-up to record. Emailing support does not resolve it.';
-  }
-  return 'Use the existing actions on that work, or contact support if you cannot. Emailing support does not close the work.';
+  if (blocker.code === 'payment_unresolved') return t('delete.paymentBlock');
+  if (blocker.engagementStatus === 'pending_payment') return t('delete.pendingPaymentBlock');
+  if (blocker.code === 'financial_follow_up_outstanding') return t('delete.followUpBlock');
+  return t('delete.genericBlock');
 }
 
 async function copySupportAddress() {
@@ -56,12 +47,12 @@ async function copySupportAddress() {
     setString: (value) => Clipboard.setStringAsync(value),
   });
   if (result === 'copied') {
-    Alert.alert('Email address copied', `${SUPPORT_EMAIL} is on your clipboard.`);
+    Alert.alert(t('delete.copied'), t('delete.copiedBody', { email: SUPPORT_EMAIL }));
     return;
   }
   Alert.alert(
-    'Could not copy the email address',
-    `You can still contact Mawahib at ${SUPPORT_EMAIL}.`,
+    t('delete.copyFailed'),
+    t('delete.copyFailedBody', { email: SUPPORT_EMAIL }),
   );
 }
 
@@ -71,12 +62,12 @@ async function contactSupport() {
   });
   if (result === 'opened') return;
   Alert.alert(
-    'Email app unavailable',
-    `You can contact Mawahib at ${SUPPORT_EMAIL}.`,
+    t('delete.mailUnavailable'),
+    t('delete.mailBody', { email: SUPPORT_EMAIL }),
     [
-      { text: 'Close', style: 'cancel' },
+      { text: t('delete.close'), style: 'cancel' },
       {
-        text: 'Copy email address',
+        text: t('delete.copyAddress'),
         onPress: () => {
           void copySupportAddress();
         },
@@ -199,32 +190,30 @@ export default function DeleteAccountScreen() {
           disabled={confirming}
           style={styles.backButton}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t('delete.back')}
           accessibilityState={{ disabled: confirming }}
         >
           <Ionicons name={backIcon()} size={24} color={confirming ? colors.textSecondary : colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Delete account</Text>
+        <Text style={styles.headerTitle}>{t('delete.title')}</Text>
         <View style={styles.backButton} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.body}>
-          {closureReady
-            ? 'Deleting this account is permanent. It removes your profile, posts, comments, and personal files, and it erases reviews you wrote or received. Shared messages and their images stay for the other person, but those conversations are archived and cannot accept new messages. Invoices, payment history, reports, and dispute records stay under their existing access. Those retained messages, images, invoices, and records can still contain historical personal information.'
-            : 'Request account deletion starts a request. It does not delete the account immediately. Final deletion is not available until the server enables it, and this screen does not promise a completion date or an email.'}
+          {closureReady ? t('delete.permanentIntro') : t('delete.requestIntro')}
         </Text>
         <Text style={styles.body}>
-          While a request is pending, new work is restricted. Existing obligations must be resolved before deletion can proceed. You can cancel your own request before irreversible closure. A future deletion is permanent. Shared chats, invoices, payment history, reports, and dispute records can remain.
+          {t('delete.pending')}
         </Text>
         {loading ? <ActivityIndicator color={colors.primary} /> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {view?.eligibility.status === 'unavailable' ? (
-          <Text style={styles.body}>Deletion status is unavailable. Try again. This is not a list of blockers.</Text>
+          <Text style={styles.body}>{t('delete.statusUnavailable')}</Text>
         ) : null}
-        {view?.selfOrigin ? <Text style={styles.status}>Deletion requested</Text> : null}
+        {view?.selfOrigin ? <Text style={styles.status}>{t('delete.requested')}</Text> : null}
         {view?.staffOrigin ? (
           <Text style={styles.body}>
-            Mawahib also has a deletion request on this account. Cancelling your request does not remove that restriction.
+            {t('delete.staffAlso')}
           </Text>
         ) : null}
         {view?.eligibility.status === 'blocked' ? view.eligibility.blockers.map((blocker) => (
@@ -237,33 +226,33 @@ export default function DeleteAccountScreen() {
         <Text
           style={styles.link}
           accessibilityRole="link"
-          accessibilityLabel={`Contact ${SUPPORT_EMAIL}`}
+          accessibilityLabel={t('delete.contact', { email: SUPPORT_EMAIL })}
           onPress={() => {
             void contactSupport();
           }}
         >
-          Contact {SUPPORT_EMAIL}
+          {t('delete.contact', { email: SUPPORT_EMAIL })}
         </Text>
-        <Text style={styles.note}>Emailing support does not itself resolve an obligation.</Text>
+        <Text style={styles.note}>{t('delete.emailNote')}</Text>
         {!view?.selfOrigin ? (
-          <Button title="Request account deletion" onPress={() => { void requestDeletion(); }} disabled={busy || loading || confirming || confirmResult?.kind === 'uncertain'} />
+          <Button title={t('delete.request')} onPress={() => { void requestDeletion(); }} disabled={busy || loading || confirming || confirmResult?.kind === 'uncertain'} />
         ) : (
-          <Button title="Cancel deletion request" variant="secondary" onPress={() => { void cancelRequest(); }} disabled={busy || loading || confirming || confirmResult?.kind === 'uncertain'} />
+          <Button title={t('delete.cancelRequest')} variant="secondary" onPress={() => { void cancelRequest(); }} disabled={busy || loading || confirming || confirmResult?.kind === 'uncertain'} />
         )}
         {confirming ? (
-          <View accessibilityRole="progressbar" accessibilityLabel={DELETION_WAIT_TITLE} style={styles.blocker}>
+          <View accessibilityRole="progressbar" accessibilityLabel={t('delete.waitTitle')} style={styles.blocker}>
             <ActivityIndicator color={colors.primary} />
-            <Text style={styles.status} accessibilityLiveRegion="polite">{DELETION_WAIT_TITLE}</Text>
-            <Text style={styles.body}>{DELETION_WAIT_BODY}</Text>
+            <Text style={styles.status} accessibilityLiveRegion="polite">{t('delete.waitTitle')}</Text>
+            <Text style={styles.body}>{t('delete.waitBody')}</Text>
           </View>
         ) : null}
         {canConfirm && !confirming ? (
           <View style={styles.blocker}>
             <Text style={styles.body}>
-              Type “Delete this account” to confirm. This cannot be undone, and cancelling the request later will not restore the account.
+              {t('delete.typePhrase', { phrase: CONFIRMATION })}
             </Text>
             <TextInput
-              accessibilityLabel="Type Delete this account"
+              accessibilityLabel={t('delete.typeLabel', { phrase: CONFIRMATION })}
               autoCapitalize="none"
               autoCorrect={false}
               editable={!confirming}
@@ -272,7 +261,7 @@ export default function DeleteAccountScreen() {
               style={styles.input}
             />
             <Button
-              title="Delete account permanently"
+              title={t('delete.permanent')}
               onPress={() => { void confirmPermanent(); }}
               disabled={busy || confirming || confirmation !== CONFIRMATION}
             />
@@ -280,10 +269,10 @@ export default function DeleteAccountScreen() {
         ) : null}
         {confirmResult?.kind === 'uncertain' ? (
           <View style={styles.blocker}>
-            <Text style={styles.status}>{DELETION_UNCERTAIN_TITLE}</Text>
-            <Text style={styles.body}>{DELETION_UNCERTAIN_BODY}</Text>
+            <Text style={styles.status}>{t('delete.uncertainTitle')}</Text>
+            <Text style={styles.body}>{t('delete.uncertainBody')}</Text>
             <Button
-              title="Check again"
+              title={t('delete.checkAgain')}
               onPress={() => { void confirmPermanent(); }}
               disabled={busy || confirming || confirmation !== CONFIRMATION}
             />
@@ -308,7 +297,7 @@ export default function DeleteAccountScreen() {
             />
           </View>
         ) : null}
-        {error && !confirmResult ? <Button title="Try again" variant="secondary" onPress={() => { setLoading(true); void load(); }} disabled={busy || confirming} /> : null}
+        {error && !confirmResult ? <Button title={t('delete.tryAgain')} variant="secondary" onPress={() => { setLoading(true); void load(); }} disabled={busy || confirming} /> : null}
       </ScrollView>
     </ScreenContainer>
   );

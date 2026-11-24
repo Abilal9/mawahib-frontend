@@ -13,6 +13,8 @@ import { StatusBar } from 'expo-status-bar';
 import Constants from 'expo-constants';
 import { ScreenProps } from '../../navigation/types';
 import { colors, spacing, radius, typography } from '../../theme';
+import { placeLabel } from '../../i18n/places';
+import { t } from '../../i18n/runtime';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import { useAuth } from '../../context/AuthContext';
 import type { AccountType } from '../../context/AuthContext';
@@ -45,16 +47,16 @@ const CURRENCY_NOTE =
   'Used for new jobs and services based on your profile country. Existing work keeps its original currency.';
 
 function accountTypeLabel(accountType: AccountType | undefined): string {
-  if (accountType === 'talent') return 'Talent';
-  if (accountType === 'business') return 'Business';
-  return 'Not available';
+  if (accountType === 'talent') return t('settings.talent');
+  if (accountType === 'business') return t('settings.business');
+  return t('settings.notAvailable');
 }
 
 function countryLabel(user: ApiUser): string {
   const code = normalizeCountryCode(user.countryCode ?? null);
-  if (code) return COUNTRY_CATALOG[code].label;
+  if (code) return placeLabel(COUNTRY_CATALOG[code].label);
   const saved = user.locationCountry?.trim();
-  return saved || 'Not added';
+  return saved ? placeLabel(saved) : t('settings.notAdded');
 }
 
 function currencyContext(user: ApiUser): { value: string; note: string } {
@@ -66,16 +68,16 @@ function currencyContext(user: ApiUser): { value: string; note: string } {
   const currency = stored ?? derived;
   if (!currency) {
     return {
-      value: 'Not available',
-      note: 'Add a country in Edit Profile. Until then, new jobs and services use SAR. Existing work keeps its original currency.',
+      value: t('settings.notAvailable'),
+      note: t('settings.currencyMissing'),
     };
   }
-  return { value: currency, note: CURRENCY_NOTE };
+  return { value: currency, note: t('settings.currencyNote') };
 }
 
 function usernameLabel(username: string | undefined): string {
   const trimmed = username?.trim();
-  if (!trimmed) return 'Not available';
+  if (!trimmed) return t('settings.notAvailable');
   return trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
 }
 
@@ -100,12 +102,12 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
 
   const shortcutRows: SettingsRow[] = [
     {
-      label: 'Edit Profile',
+      label: t('settings.editProfile'),
       icon: 'person-outline',
       onPress: () => navigation.navigate('EditProfile'),
     },
     {
-      label: 'Calendar',
+      label: t('settings.calendar'),
       icon: 'calendar-outline',
       onPress: () => navigation.navigate('Calendar'),
     },
@@ -113,34 +115,34 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
 
   const accountRows: SettingsRow[] = [
     {
-      label: 'Change Password',
+      label: t('settings.changePassword'),
       icon: 'lock-closed-outline',
       onPress: () => navigation.navigate('ChangePassword'),
     },
     {
-      label: 'Email',
-      value: email || 'Not available',
+      label: t('settings.email'),
+      value: email || t('settings.notAvailable'),
       status: email ? verificationState(apiUser?.emailVerified) : undefined,
     },
     {
-      label: 'Phone',
-      value: phone || 'Not added',
+      label: t('settings.phone'),
+      value: phone || t('settings.notAdded'),
       status: phone ? verificationState(apiUser?.phoneVerified) : undefined,
     },
-    { label: 'Username', value: usernameLabel(apiUser?.username) },
-    { label: 'Account type', value: accountTypeLabel(apiUser?.accountType) },
+    { label: t('settings.username'), value: usernameLabel(apiUser?.username) },
+    { label: t('settings.accountType'), value: accountTypeLabel(apiUser?.accountType) },
     {
-      label: 'Delete account',
+      label: t('settings.deleteAccount'),
       icon: 'trash-outline',
       onPress: () => navigation.navigate('DeleteAccount'),
     },
     {
-      label: 'Country',
-      value: apiUser ? countryLabel(apiUser) : 'Not added',
+      label: t('settings.country'),
+      value: apiUser ? countryLabel(apiUser) : t('settings.notAdded'),
     },
     {
-      label: 'Currency',
-      value: currency?.value ?? 'Not available',
+      label: t('settings.currency'),
+      value: currency?.value ?? t('settings.notAvailable'),
     },
   ];
 
@@ -151,24 +153,24 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Settings</Text>
+        <Text style={styles.headerTitle}>{t('settings.title')}</Text>
         <View style={styles.backButton} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <Section title="Shortcuts" rows={shortcutRows} />
-        <Section title="Account" rows={accountRows} note={currency?.note} />
-        <Section title="About" rows={[{ label: 'Version', value: appVersionLabel() }]} />
+        <Section title={t('settings.shortcuts')} rows={shortcutRows} />
+        <Section title={t('settings.account')} rows={accountRows} note={currency?.note} />
+        <Section title={t('settings.about')} rows={[{ label: t('settings.version'), value: appVersionLabel() }]} />
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Session</Text>
+          <Text style={styles.sectionTitle}>{t('settings.session')}</Text>
           <TouchableOpacity
             style={styles.logoutButton}
             activeOpacity={0.8}
             disabled={signOutPrompt.busy}
             onPress={signOutPrompt.request}
           >
-            <Text style={styles.logoutText}>Log Out</Text>
+            <Text style={styles.logoutText}>{t('settings.logOut')}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -179,7 +181,7 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
 
 function VerificationMark({ state }: { state: VerificationState }) {
   if (state === 'unknown') {
-    return <Text style={styles.statusUnknown}>Not available</Text>;
+    return <Text style={styles.statusUnknown}>{t('settings.notAvailable')}</Text>;
   }
   const verified = state === 'verified';
   return (
@@ -190,7 +192,7 @@ function VerificationMark({ state }: { state: VerificationState }) {
         color={verified ? colors.success : colors.warning}
       />
       <Text style={verified ? styles.statusVerified : styles.statusUnverified}>
-        {verified ? 'Verified' : 'Not verified'}
+        {verified ? t('settings.verified') : t('settings.notVerified')}
       </Text>
     </View>
   );

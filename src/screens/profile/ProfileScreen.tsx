@@ -31,6 +31,7 @@ import { openUserProfile } from '../../utils/openUserProfile';
 import { getAboutCompletionState } from '../../utils/aboutCompletion';
 import { colors, spacing, radius, typography } from '../../theme';
 import { t } from '../../i18n/runtime';
+import { packageTierLabel } from '../../i18n/profileLabels';
 import { useMyProfile } from '../../context/ProfileContext';
 import { useAuth } from '../../context/AuthContext';
 import { accessTokenSubject } from '../../lib/apiClient';
@@ -370,7 +371,7 @@ export default function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
                       </Text>
                       {service.packages.map((pkg) => (
                         <View key={pkg.name} style={styles.priceRow}>
-                          <Text style={styles.priceLabel}>{pkg.name}</Text>
+                          <Text style={styles.priceLabel}>{packageTierLabel(pkg.name)}</Text>
                           <View style={styles.priceValueRow}>
                             <MoneyAmount
                               amount={

@@ -19,6 +19,7 @@ import { displayProfileTitle } from '../../constants/profile';
 import { categoryCardLabel } from '../../i18n/catalogLabel';
 import { colors, spacing, radius, typography } from '../../theme';
 import { t } from '../../i18n/runtime';
+import { packageTierLabel } from '../../i18n/profileLabels';
 import type { SignedOutScreenProps } from '../../navigation/types';
 import { TouchableOpacity } from 'react-native';
 
@@ -100,7 +101,7 @@ export default function GuestServiceDetailScreen({
               {service.packages.map((pkg) => (
                 <View key={pkg.name} style={styles.packageCard}>
                   <View style={styles.packageTop}>
-                    <Text style={styles.packageName}>{pkg.name}</Text>
+                    <Text style={styles.packageName}>{packageTierLabel(pkg.name)}</Text>
                     <MoneyAmount amount={pkg.price} currency={pkg.currency} size={16} />
                   </View>
                   {pkg.delivery ? (
