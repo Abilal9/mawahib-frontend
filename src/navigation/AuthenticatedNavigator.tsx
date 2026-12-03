@@ -33,7 +33,6 @@ import {
   SavedScreen,
   ReviewsScreen,
   DocumentationScreen,
-  ChangeLanguageScreen,
   SettingsScreen,
   DeleteAccountScreen,
   PremiumScreen,
@@ -171,7 +170,6 @@ export default function AuthenticatedNavigator({ userId }: { userId: string }) {
       <Stack.Screen name="Saved" component={SavedScreen} />
       <Stack.Screen name="Reviews" component={ReviewsScreen} />
       <Stack.Screen name="Documentation" component={DocumentationScreen} />
-      <Stack.Screen name="ChangeLanguage" component={ChangeLanguageScreen} />
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
       <Stack.Screen name="Premium" component={PremiumScreen} />

@@ -29,10 +29,14 @@ assert.match(settings, /emailVerified/);
 assert.match(settings, /phoneVerified/);
 assert.match(settings, /COUNTRY_CATALOG/);
 assert.match(settings, /currencyForCountry/);
-assert.match(settings, /Used for new jobs and services based on your profile country/);
-assert.match(settings, /Existing work keeps its original currency/);
-assert.match(settings, /Until then, new jobs and services use SAR/);
-assert.match(settings, /label: 'Currency'/);
+assert.match(settings, /settings\.currencyNote/);
+assert.match(settings, /settings\.currencyMissing/);
+assert.match(settings, /t\('settings\.currency'\)/);
+const shell = read('src/i18n/catalogs/shell.ts');
+assert.match(shell, /Used for new jobs and services based on your profile country/);
+assert.match(shell, /Existing work keeps its original currency/);
+assert.match(shell, /Until then, new jobs and services use SAR/);
+assert.match(shell, /'settings\.currency': 'Currency'/);
 assert.match(settings, /checkmark-circle-outline/);
 assert.match(settings, /alert-circle-outline/);
 assert.match(settings, /colors\.success/);
@@ -88,11 +92,13 @@ assert.match(sidebar, /useLocalSignOutPrompt/);
 assert.match(sidebar, /SidebarCalendarPreview/);
 assert.match(sidebar, /route: 'Settings'/);
 assert.match(sidebar, /action: 'logout'/);
-assert.match(sidebar, /label: 'Change Language'/);
-assert.match(sidebar, /route: 'ChangeLanguage'/);
-assert.match(sidebar, /trailing: 'العربية'/);
-assert.match(sidebar, /Get Premium Features/);
-assert.match(sidebar, /Upgrade Plan/);
+assert.match(sidebar, /label: 'nav.language'/);
+assert.match(sidebar, /action: 'language'/);
+assert.match(sidebar, /LanguagePopup/);
+assert.doesNotMatch(sidebar, /ChangeLanguage/);
+assert.match(sidebar, /language.arabic/);
+assert.match(sidebar, /nav.premium/);
+assert.match(sidebar, /nav.upgrade/);
 assert.match(sidebar, /handleNavigate\('Premium'\)/);
 assert.doesNotMatch(sidebar, /signOut\(\)/);
 assert.doesNotMatch(
@@ -150,9 +156,10 @@ assert.doesNotMatch(prompt, /scope:\s*'global'/);
 assert.match(confirm, /if \(busy\) return/);
 assert.match(confirm, /loading=\{busy\}/);
 
-assert.match(navigator, /ChangeLanguageScreen/);
+assert.doesNotMatch(navigator, /ChangeLanguageScreen/);
+assert.match(read('src/components/i18n/LanguagePopup.tsx'), /reloadAppAsync|retryRestart/);
 assert.match(navigator, /PremiumScreen/);
-assert.match(types, /ChangeLanguage:\s*undefined/);
+assert.doesNotMatch(types, /ChangeLanguage:\s*undefined/);
 assert.match(types, /Premium:\s*undefined/);
 assert.match(types, /Settings:\s*undefined/);
 assert.match(types, /Calendar:\s*undefined/);
@@ -160,7 +167,7 @@ assert.match(types, /EditProfile:/);
 
 assert.equal(
   fs.existsSync(path.join(root, 'src/screens/profile/ChangeLanguageScreen.tsx')),
-  true,
+  false,
 );
 assert.equal(fs.existsSync(path.join(root, 'src/data/mock/languages.ts')), true);
 assert.equal(

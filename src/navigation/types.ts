@@ -136,7 +136,6 @@ export type RootStackParamList = {
   Saved: undefined;
   Reviews: { userId?: string } | undefined;
   Documentation: undefined;
-  ChangeLanguage: undefined;
   Settings: undefined;
   DeleteAccount: undefined;
   Premium: undefined;

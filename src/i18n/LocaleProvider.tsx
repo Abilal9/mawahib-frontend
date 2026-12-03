@@ -11,6 +11,8 @@ type LocaleContextValue = {
   /** True when the saved choice still needs a fresh app launch to change layout. */
   pending: boolean;
   selectLanguage: (next: AppLocale) => Promise<void>;
+  /** Saves the choice and the native direction flag. Does not reload the app. */
+  commitLanguage: (next: AppLocale) => Promise<void>;
 };
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
@@ -53,6 +55,13 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
         I18nManager.forceRTL(next === 'ar');
         setSaved(next);
       },
+      commitLanguage: async (next) => {
+        if (next === saved) return;
+        await writeSavedLocale(next);
+        I18nManager.allowRTL(true);
+        I18nManager.forceRTL(next === 'ar');
+        setSaved(next);
+      },
     }),
     [applied, saved],
   );
@@ -76,6 +85,7 @@ export function useLocale(): LocaleContextValue {
       saved: 'en',
       pending: false,
       selectLanguage: async () => undefined,
+      commitLanguage: async () => undefined,
     };
   }
   return value;

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -25,6 +25,7 @@ import { displayProfileTitle } from '../../constants/profile';
 import { formatRatingValue, hasRealReviews } from '../../utils/profileRating';
 import { t, reviewCountLabel } from '../../i18n/runtime';
 import { useLocale } from '../../i18n/LocaleProvider';
+import LanguagePopup from '../i18n/LanguagePopup';
 const SIDEBAR_WIDTH = Dimensions.get('window').width * 0.82;
 
 const PRIMARY_LINKS: {
@@ -40,8 +41,8 @@ const PRIMARY_LINKS: {
 const FOOTER_LINKS: {
   icon: keyof typeof Ionicons.glyphMap;
   label: 'nav.documentation' | 'nav.settings' | 'nav.language' | 'nav.logout';
-  route?: 'Documentation' | 'Settings' | 'ChangeLanguage';
-  action?: 'logout';
+  route?: 'Documentation' | 'Settings';
+  action?: 'logout' | 'language';
   danger?: boolean;
   trailing?: boolean;
 }[] = [
@@ -50,7 +51,7 @@ const FOOTER_LINKS: {
   {
     icon: 'globe-outline',
     label: 'nav.language',
-    route: 'ChangeLanguage',
+    action: 'language',
     trailing: true,
   },
   { icon: 'log-out-outline', label: 'nav.logout', action: 'logout', danger: true },
@@ -64,6 +65,7 @@ export default function AppSidebar() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const rtl = I18nManager.isRTL;
   const { applied } = useLocale();
+  const [languageOpen, setLanguageOpen] = useState(false);
   const slideAnim = useRef(new Animated.Value(rtl ? SIDEBAR_WIDTH : -SIDEBAR_WIDTH)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const logoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -101,7 +103,6 @@ export default function AppSidebar() {
       | 'Premium'
       | 'Documentation'
       | 'Settings'
-      | 'ChangeLanguage'
       | 'Saved'
   ) => {
     close();
@@ -129,6 +130,7 @@ export default function AppSidebar() {
 
   return (
     <>
+    <LanguagePopup visible={languageOpen} onClose={() => setLanguageOpen(false)} />
     <Modal visible={isOpen} transparent animationType="none" onRequestClose={close}>
       <View style={styles.overlay}>
         <Animated.View style={[styles.backdrop, { opacity: fadeAnim }]}>
@@ -233,7 +235,10 @@ export default function AppSidebar() {
                     style={styles.footerLink}
                     onPress={() => {
                       if (link.action === 'logout') handleLogout();
-                      else if (link.route) handleNavigate(link.route);
+                      else if (link.action === 'language') {
+                        close();
+                        setLanguageOpen(true);
+                      } else if (link.route) handleNavigate(link.route);
                     }}
                     activeOpacity={0.7}
                   >

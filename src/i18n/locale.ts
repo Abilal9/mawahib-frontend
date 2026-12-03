@@ -19,7 +19,8 @@ export function directionFor(locale: AppLocale): 'rtl' | 'ltr' {
 
 /**
  * Text and layout stay on the direction the native app already started with.
- * A saved choice that needs the other direction waits until the next launch.
+ * A saved choice that needs the other direction waits until reloadAppAsync
+ * restarts the React host, which reads I18nManager again.
  */
 export function appliedLocaleFor(input: {
   saved: AppLocale;
