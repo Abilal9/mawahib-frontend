@@ -37,6 +37,7 @@ import { openUserProfile } from '../../utils/openUserProfile';
 import { toImageSource } from '../../utils/image';
 import UserAvatar from '../../components/ui/UserAvatar';
 import { ApiError } from '../../lib/apiClient';
+import { publicErrorMessage } from '../../lib/publicErrors';
 import { messageService } from '../../services/messageService';
 import { openEngagementReview } from '../../utils/openEngagementReview';
 
@@ -104,7 +105,7 @@ function NotificationItem({
       )}
       <View style={styles.content}>
         <Text style={styles.title} numberOfLines={1}>
-          {item.title ?? item.user?.name ?? 'Notification'}
+          {item.title ?? item.user?.name ?? t('notice.titleNotification')}
         </Text>
         <Text style={styles.message} numberOfLines={2}>
           {item.message}
@@ -118,10 +119,10 @@ function NotificationItem({
         {item.actions?.includes('accept') ? (
           <View style={styles.actionsRow}>
             <TouchableOpacity style={styles.acceptBtn} onPress={onAccept} activeOpacity={0.85}>
-              <Text style={styles.acceptText}>Accept</Text>
+              <Text style={styles.acceptText}>{t('notice.accept')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.rejectBtn} onPress={onReject} activeOpacity={0.85}>
-              <Text style={styles.rejectText}>Reject Request</Text>
+              <Text style={styles.rejectText}>{t('notice.reject')}</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -319,10 +320,7 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
           commentId: typeof params.commentId === 'string' ? params.commentId : undefined,
         });
       } else {
-        Alert.alert(
-          'Post unavailable',
-          'This post is no longer available.',
-        );
+        Alert.alert(t('notice.postUnavailable'), t('notice.postUnavailableBody'));
       }
       return;
     }
@@ -401,10 +399,7 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
         if (item.postId) {
           navigation.navigate('PostDetail', { postId: item.postId });
         } else {
-          Alert.alert(
-            'Post unavailable',
-            'This post is no longer available.',
-          );
+          Alert.alert(t('notice.postUnavailable'), t('notice.postUnavailableBody'));
         }
         break;
       default:
@@ -437,10 +432,8 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
         showSuccess(successKey);
       } catch (e) {
         Alert.alert(
-          'Could not update request',
-          e instanceof ApiError || e instanceof Error
-            ? e.message
-            : 'Please try again.',
+          t('work.updateFailed'),
+          e instanceof ApiError ? publicErrorMessage(e) || t('work.pleaseTry') : t('work.pleaseTry'),
         );
       } finally {
         setResponding(false);
@@ -457,7 +450,7 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn}>
             <Ionicons name={chevronBackIcon()} size={24} color={colors.text} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Notifications</Text>
+          <Text style={styles.headerTitle}>{t('notice.screenTitle')}</Text>
           <TouchableOpacity
             onPress={clearAll}
             hitSlop={8}
@@ -517,10 +510,9 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
             onPress={() => openNotification(item)}
             onAccept={() =>
               setConfirm({
-                title: 'Accept?',
-                message:
-                  'This accepts the request and moves it to Pending Payment.',
-                confirmLabel: 'Accept',
+                title: t('notice.acceptTitle'),
+                message: t('notice.acceptBody'),
+                confirmLabel: t('notice.accept'),
                 run: () =>
                   respondToRequest(
                     item,
@@ -532,10 +524,9 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
             }
             onReject={() =>
               setConfirm({
-                title: 'Reject Request?',
-                message:
-                  'This permanently closes the work request and moves it to History.',
-                confirmLabel: 'Reject Request',
+                title: t('notice.rejectTitle'),
+                message: t('notice.rejectBody'),
+                confirmLabel: t('notice.reject'),
                 danger: true,
                 run: () =>
                   respondToRequest(
@@ -595,7 +586,7 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
               <Text style={styles.loadOlderText}>{t('ui.loadOlder')}</Text>
             </TouchableOpacity>
           ) : (
-            <Text style={styles.empty}>No older notifications</Text>
+            <Text style={styles.empty}>{t('notice.noOlder')}</Text>
           )
         }
         onEndReached={() => {
@@ -609,7 +600,7 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
         visible={Boolean(confirm)}
         title={confirm?.title ?? ''}
         message={confirm?.message ?? ''}
-        confirmLabel={confirm?.confirmLabel ?? 'Confirm'}
+        confirmLabel={confirm?.confirmLabel ?? t('notice.confirm')}
         danger={confirm?.danger}
         busy={responding}
         onCancel={() => setConfirm(null)}
