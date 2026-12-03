@@ -28,7 +28,7 @@ export default function AppHeader({
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.row}>
-        <View style={styles.leftSlot}>
+        <View style={styles.startSlot}>
           <TouchableOpacity onPress={onAvatarPress} activeOpacity={0.8}>
             <UserAvatar uri={user.avatar} size={SIDE_ICON_SIZE} style={styles.avatar} />
           </TouchableOpacity>
@@ -42,7 +42,7 @@ export default function AppHeader({
           />
         </View>
 
-        <View style={styles.rightSlot}>
+        <View style={styles.endSlot}>
           <TouchableOpacity
             onPress={onNotificationPress}
             activeOpacity={0.8}
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 40,
   },
-  leftSlot: {
+  startSlot: {
     flex: 1,
     alignItems: 'flex-start',
     justifyContent: 'center',
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rightSlot: {
+  endSlot: {
     flex: 1,
     alignItems: 'flex-end',
     justifyContent: 'center',

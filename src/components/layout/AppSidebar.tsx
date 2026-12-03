@@ -25,6 +25,7 @@ import { displayProfileTitle } from '../../constants/profile';
 import { formatRatingValue, hasRealReviews } from '../../utils/profileRating';
 import { t, reviewCountLabel } from '../../i18n/runtime';
 import { useLocale } from '../../i18n/LocaleProvider';
+import { sidebarClosedOffset } from '../../i18n/sidebarPlacement';
 import LanguagePopup from '../i18n/LanguagePopup';
 const SIDEBAR_WIDTH = Dimensions.get('window').width * 0.82;
 
@@ -66,7 +67,8 @@ export default function AppSidebar() {
   const rtl = I18nManager.isRTL;
   const { applied } = useLocale();
   const [languageOpen, setLanguageOpen] = useState(false);
-  const slideAnim = useRef(new Animated.Value(rtl ? SIDEBAR_WIDTH : -SIDEBAR_WIDTH)).current;
+  const closedOffset = sidebarClosedOffset(rtl, SIDEBAR_WIDTH);
+  const slideAnim = useRef(new Animated.Value(closedOffset)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const logoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -79,14 +81,14 @@ export default function AppSidebar() {
     } else {
       Animated.parallel([
         Animated.timing(slideAnim, {
-          toValue: rtl ? SIDEBAR_WIDTH : -SIDEBAR_WIDTH,
+          toValue: closedOffset,
           duration: 220,
           useNativeDriver: true,
         }),
         Animated.timing(fadeAnim, { toValue: 0, duration: 220, useNativeDriver: true }),
       ]).start();
     }
-  }, [isOpen, slideAnim, fadeAnim, rtl]);
+  }, [isOpen, slideAnim, fadeAnim, closedOffset]);
 
   useEffect(() => {
     return () => {
@@ -140,8 +142,8 @@ export default function AppSidebar() {
         <Animated.View
           style={[
             styles.sidebar,
-            rtl && styles.sidebarRtl,
             { transform: [{ translateX: slideAnim }] },
+            { shadowOffset: { width: rtl ? -4 : 4, height: 0 } },
           ]}
         >
           <View
@@ -280,31 +282,25 @@ export default function AppSidebar() {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    flexDirection: 'row',
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(14, 36, 58, 0.4)',
   },
   sidebar: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    start: 0,
     width: SIDEBAR_WIDTH,
-    alignSelf: 'stretch',
     backgroundColor: colors.white,
-    borderTopRightRadius: 24,
-    borderBottomRightRadius: 24,
+    borderTopEndRadius: 24,
+    borderBottomEndRadius: 24,
     shadowColor: '#000',
-    shadowOffset: { width: 4, height: 0 },
     shadowOpacity: 0.12,
     shadowRadius: 16,
     elevation: 10,
     overflow: 'hidden',
-  },
-  sidebarRtl: {
-    marginLeft: 'auto',
-    borderTopRightRadius: 0,
-    borderBottomRightRadius: 0,
-    borderTopLeftRadius: 24,
-    borderBottomLeftRadius: 24,
   },
   content: {
     flex: 1,
