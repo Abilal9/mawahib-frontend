@@ -322,7 +322,7 @@ function PriceBreakdown({
       <Text style={styles.sectionTitle}>{t('work.priceBreakdown')}</Text>
       <View style={styles.termsCard}>
         {singleAmount ? (
-          <MoneyRow label="Agreed total" money={total} fallback="—" />
+          <MoneyRow label={t('ui.agreedTotal')} money={total} fallback="—" />
         ) : (
           <>
             {terms.money ? (
@@ -332,7 +332,7 @@ function PriceBreakdown({
                     ? t('shell.packageLine', {
                         name: packageTierLabel(terms.packageName || terms.packageTier),
                       })
-                    : 'Base price'
+                    : t('shell.basePrice')
                 }
                 money={terms.money}
                 fallback="—"
@@ -341,12 +341,12 @@ function PriceBreakdown({
             {addons.map((addon) => (
               <MoneyRow
                 key={addon.id || addon.title}
-                label={`Add-on · ${addon.title}`}
+                label={t('ui.addonLine', { title: addon.title })}
                 money={addon.money}
                 fallback="—"
               />
             ))}
-            <MoneyRow label="Total" money={total} fallback="—" />
+            <MoneyRow label={t('ui.total')} money={total} fallback="—" />
           </>
         )}
       </View>
@@ -385,17 +385,17 @@ function TermsBlock({
         variant === 'proposed' && styles.proposedTermsCard,
       ]}
     >
-      <Row label="Title" value={terms.title || '—'} />
+      <Row label={t('ui.title')} value={terms.title || '—'} />
       <MoneyRow
         label={priceLabel}
         money={terms.money}
-        fallback="Negotiable"
+        fallback={t('ui.negotiable')}
         struck={variant === 'original' && priceDiff}
         emphasized={variant === 'proposed' && priceDiff}
       />
       {deadlineLabel ? (
         <Row
-          label="Deadline"
+          label={t('ui.deadline')}
           value={deadlineLabel}
           struck={variant === 'original' && deadlineDiff}
           emphasized={variant === 'proposed' && deadlineDiff}
@@ -403,20 +403,20 @@ function TermsBlock({
       ) : null}
       {terms.packageName || terms.packageTier ? (
         <Row
-          label="Package"
+          label={t('ui.package')}
           value={packageTierLabel(terms.packageName || terms.packageTier)}
         />
       ) : null}
       {addons.map((addon) => (
         <MoneyRow
           key={addon.id || addon.title}
-          label={`Add-on · ${addon.title}`}
+          label={t('ui.addonLine', { title: addon.title })}
           money={addon.money}
           fallback="—"
         />
       ))}
       {showTotal ? (
-        <MoneyRow label="Total" money={total} fallback="—" />
+        <MoneyRow label={t('ui.total')} money={total} fallback="—" />
       ) : null}
       {terms.location?.trim() ||
       placeFromLocationNote(terms.notes) ||
@@ -427,8 +427,8 @@ function TermsBlock({
           query={terms.location?.trim() || placeFromLocationNote(terms.notes)}
         />
       ) : null}
-      {terms.scope ? <Block label="Scope" value={terms.scope} /> : null}
-      {terms.notes ? <Block label="Notes" value={terms.notes} /> : null}
+      {terms.scope ? <Block label={t('ui.scope')} value={terms.scope} /> : null}
+      {terms.notes ? <Block label={t('ui.notes')} value={terms.notes} /> : null}
     </View>
   );
 }
@@ -2056,12 +2056,12 @@ export default function WorkRequestDetailScreen({
 
               {deadlineMode === 'flexible' ? (
                 <Text style={styles.hintText}>
-                  No fixed deadline — you agree on timing later.
+                  {t('ui.flexibleDeadline')}
                 </Text>
               ) : null}
 
               <MoneyAmountField
-                label="Package / Base Price"
+                label={t('ui.packageOrBase')}
                 placeholder="0"
                 value={amountText}
                 onChangeText={(text) =>
@@ -2192,7 +2192,7 @@ export default function WorkRequestDetailScreen({
               );
             })}
             <Button
-              title="Close"
+              title={t('ui.close')}
               variant="secondary"
               fullWidth
               onPress={() => setMenuOpen(false)}
@@ -2311,7 +2311,7 @@ export default function WorkRequestDetailScreen({
                 onPress={() => setDeliveryNoteMode(null)}
               />
               <Button
-                title="Send"
+                title={t('ui.send')}
                 style={styles.halfBtn}
                 disabled={busy || !declineText.trim()}
                 onPress={submitDeliveryNote}

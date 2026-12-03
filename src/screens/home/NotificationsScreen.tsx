@@ -568,31 +568,31 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           phase === 'loading' ? (
-            <Text style={styles.empty}>Loading notifications</Text>
+            <Text style={styles.empty}>{t('ui.loadingNotifications')}</Text>
           ) : phase === 'error' ? (
             <TouchableOpacity onPress={() => void refreshNotifications()}>
-              <Text style={styles.empty}>Couldn’t load notifications. Tap to try again.</Text>
+              <Text style={styles.empty}>{t('ui.notificationsRetry')}</Text>
             </TouchableOpacity>
           ) : phase === 'empty' ? (
             <Text style={styles.empty}>
-              {activeTab === 'All' ? 'No notifications yet.' : 'No notifications in this category.'}
+              {activeTab === 'All' ? t('ui.noNotifications') : t('ui.noCategory')}
             </Text>
           ) : hasMore ? (
             <TouchableOpacity onPress={loadMore} style={styles.loadOlder}>
-              <Text style={styles.loadOlderText}>Load older notifications</Text>
+              <Text style={styles.loadOlderText}>{t('ui.loadOlder')}</Text>
             </TouchableOpacity>
           ) : undefined
         }
         ListFooterComponent={
           notifications.length === 0 ? undefined : loadingMore ? (
-            <Text style={styles.empty}>Loading older notifications</Text>
+            <Text style={styles.empty}>{t('ui.loadingOlder')}</Text>
           ) : moreFailed ? (
             <TouchableOpacity onPress={loadMore}>
-              <Text style={styles.empty}>Couldn’t load older notifications. Tap to try again.</Text>
+              <Text style={styles.empty}>{t('ui.olderRetry')}</Text>
             </TouchableOpacity>
           ) : hasMore ? (
             <TouchableOpacity onPress={loadMore} style={styles.loadOlder}>
-              <Text style={styles.loadOlderText}>Load older notifications</Text>
+              <Text style={styles.loadOlderText}>{t('ui.loadOlder')}</Text>
             </TouchableOpacity>
           ) : (
             <Text style={styles.empty}>No older notifications</Text>
@@ -620,7 +620,7 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
           pending.run();
         }}
       />
-      <ActionBusyOverlay visible={responding} message="Updating request…" />
+      <ActionBusyOverlay visible={responding} message={t('ui.updatingRequest')} />
       <SuccessConfirmationModal
         visible={successVisible}
         title={successTitle}

@@ -7,6 +7,7 @@ import Button from '../ui/Button';
 import { colors, radius, spacing, typography } from '../../theme';
 import { invalidateReturnIntents } from '../../lib/returnIntent';
 import type { SignedOutStackParamList } from '../../navigation/types';
+import { t } from '../../i18n/runtime';
 
 /**
  * Direct Sign In / Create Account entry. Does not stage a participation
@@ -31,7 +32,7 @@ export default function GuestAccountEntry({
           setOpen(true);
         }}
         accessibilityRole="button"
-        accessibilityLabel="Account, sign in or create an account"
+        accessibilityLabel={t('ui.accountEntry')}
         hitSlop={8}
         style={styles.iconButton}
       >
@@ -45,14 +46,11 @@ export default function GuestAccountEntry({
       >
         <Pressable style={styles.backdrop} onPress={close}>
           <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.title}>Account</Text>
-            <Text style={styles.copy}>
-              Sign in or create an account to message, save, and manage your
-              Mawahib profile.
-            </Text>
+            <Text style={styles.title}>{t('ui.account')}</Text>
+            <Text style={styles.copy}>{t('ui.accountBody')}</Text>
             <View style={styles.actions}>
               <Button
-                title="Sign In"
+                title={t('ui.signIn')}
                 fullWidth
                 onPress={() => {
                   close();
@@ -60,7 +58,7 @@ export default function GuestAccountEntry({
                 }}
               />
               <Button
-                title="Create Account"
+                title={t('ui.createAccount')}
                 variant="ghost"
                 fullWidth
                 onPress={() => {
@@ -69,7 +67,7 @@ export default function GuestAccountEntry({
                 }}
               />
               <Button
-                title="Cancel"
+                title={t('common.cancel')}
                 variant="secondary"
                 fullWidth
                 onPress={close}

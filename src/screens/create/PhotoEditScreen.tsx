@@ -8,6 +8,15 @@ import ScreenContainer from '../../components/ui/ScreenContainer';
 import Button from '../../components/ui/Button';
 import { colors, spacing, radius, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
+import { t } from '../../i18n/runtime';
+
+function photoToolLabel(id: string): string {
+  if (id === 'crop') return t('compose.crop');
+  if (id === 'adjust') return t('compose.adjust');
+  if (id === 'text') return t('compose.text');
+  if (id === 'draw') return t('compose.draw');
+  return t('compose.filter');
+}
 
 const TOOLS = [
   { id: 'crop', icon: 'crop-outline' as const, label: 'Crop' },
@@ -27,8 +36,8 @@ export default function PhotoEditScreen({ navigation }: ScreenProps<'PhotoEdit'>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name={backIcon()} size={24} color={colors.white} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Edit Photo</Text>
-        <Button title="Done" size="sm" onPress={() => navigation.navigate('PostCreate')} />
+        <Text style={styles.headerTitle}>{t('compose.editPhoto')}</Text>
+        <Button title={t('compose.done')} size="sm" onPress={() => navigation.navigate('PostCreate')} />
       </View>
 
       <View style={styles.preview}>
@@ -48,7 +57,7 @@ export default function PhotoEditScreen({ navigation }: ScreenProps<'PhotoEdit'>
             activeOpacity={0.8}
           >
             <Ionicons name={tool.icon} size={22} color={activeTool === tool.id ? colors.primary : colors.white} />
-            <Text style={[styles.toolLabel, activeTool === tool.id && styles.toolLabelActive]}>{tool.label}</Text>
+            <Text style={[styles.toolLabel, activeTool === tool.id && styles.toolLabelActive]}>{photoToolLabel(tool.id)}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>

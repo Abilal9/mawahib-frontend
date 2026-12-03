@@ -5,23 +5,24 @@ import { StatusBar } from 'expo-status-bar';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import { colors, spacing, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
+import { t } from '../../i18n/runtime';
 
 export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCapture'>) {
   return (
     <ScreenContainer padded={false} backgroundColor="#000">
       <StatusBar style="light" />
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
+        <TouchableOpacity accessibilityLabel={t('compose.close')} onPress={() => navigation.goBack()}>
           <Ionicons name="close" size={28} color={colors.white} />
         </TouchableOpacity>
-        <TouchableOpacity>
+        <TouchableOpacity accessibilityLabel={t('compose.flash')}>
           <Ionicons name="flash-off" size={24} color={colors.white} />
         </TouchableOpacity>
       </View>
 
       <View style={styles.viewfinder}>
         <Ionicons name="camera-outline" size={64} color={colors.white + '40'} />
-        <Text style={styles.placeholderText}>Camera Preview</Text>
+        <Text style={styles.placeholderText}>{t('compose.cameraPreview')}</Text>
       </View>
 
       <View style={styles.controls}>
@@ -29,13 +30,14 @@ export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCap
           <View style={styles.galleryThumb} />
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityLabel={t('compose.shutter')}
           style={styles.captureButton}
           onPress={() => navigation.navigate('PhotoEdit', {})}
           activeOpacity={0.8}
         >
           <View style={styles.captureInner} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.flipButton}>
+        <TouchableOpacity accessibilityLabel={t('compose.flipCamera')} style={styles.flipButton}>
           <Ionicons name="camera-reverse-outline" size={28} color={colors.white} />
         </TouchableOpacity>
       </View>

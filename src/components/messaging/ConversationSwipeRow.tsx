@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 
 const ACTION_WIDTH = 80;
 const ACTIONS_WIDTH = ACTION_WIDTH * 2;
@@ -117,7 +118,7 @@ export default function ConversationSwipeRow({
           style={[styles.action, styles.archive]}
           onPress={onPressArchive}
           activeOpacity={0.85}
-          accessibilityLabel="Archive conversation"
+          accessibilityLabel={t('ui.archiveConversation')}
         >
           <Ionicons name="archive-outline" size={22} color={colors.white} />
           <Text style={styles.actionLabel}>Archive</Text>
@@ -126,7 +127,7 @@ export default function ConversationSwipeRow({
           style={[styles.action, styles.delete]}
           onPress={onPressDelete}
           activeOpacity={0.85}
-          accessibilityLabel="Delete conversation"
+          accessibilityLabel={t('ui.deleteConversation')}
         >
           <Ionicons name="trash-outline" size={22} color={colors.white} />
           <Text style={styles.actionLabel}>Delete</Text>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { backIcon } from '../../i18n/direction';
+import { t } from '../../i18n/runtime';
 import {
   View,
   Text,
@@ -536,7 +537,7 @@ export default function PostDetailScreen({
         <UserAvatar uri={user.avatar} size={32} style={styles.inputAvatar} />
         <TextInput
           style={styles.commentInput}
-          placeholder="Add a comment..."
+          placeholder={t('ui.addComment')}
           placeholderTextColor={colors.textSecondary}
           value={comment}
           onChangeText={setComment}
@@ -587,7 +588,7 @@ export default function PostDetailScreen({
               >
                 <Ionicons name="trash-outline" size={22} color={colors.error} />
                 <Text style={[styles.sheetRowText, styles.sheetRowDanger]}>
-                  Delete
+                  {t('ui.delete')}
                 </Text>
               </TouchableOpacity>
             ) : (
@@ -600,7 +601,7 @@ export default function PostDetailScreen({
                 activeOpacity={0.85}
               >
                 <Ionicons name="flag-outline" size={22} color={colors.text} />
-                <Text style={styles.sheetRowText}>Report post</Text>
+                <Text style={styles.sheetRowText}>{t('ui.reportPost')}</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity
@@ -608,7 +609,7 @@ export default function PostDetailScreen({
               onPress={() => setMenuOpen(false)}
               activeOpacity={0.85}
             >
-              <Text style={styles.sheetCancelText}>Cancel</Text>
+              <Text style={styles.sheetCancelText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
@@ -659,7 +660,7 @@ export default function PostDetailScreen({
               onPress={() => setCommentMenuId(null)}
               activeOpacity={0.85}
             >
-              <Text style={styles.sheetCancelText}>Cancel</Text>
+              <Text style={styles.sheetCancelText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
@@ -676,22 +677,20 @@ export default function PostDetailScreen({
           onPress={() => setDeleteOpen(false)}
         >
           <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.modalTitle}>Delete post?</Text>
-            <Text style={styles.modalBody}>
-              Are you sure you want to delete this post? This can’t be undone.
-            </Text>
+            <Text style={styles.modalTitle}>{t('ui.deletePostTitle')}</Text>
+            <Text style={styles.modalBody}>{t('ui.deletePostBody')}</Text>
             <TouchableOpacity
               style={styles.modalDangerBtn}
               onPress={() => void confirmDelete()}
               activeOpacity={0.85}
             >
-              <Text style={styles.modalDangerText}>Delete</Text>
+              <Text style={styles.modalDangerText}>{t('ui.delete')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.modalCancelBtn}
               onPress={() => setDeleteOpen(false)}
             >
-              <Text style={styles.modalCancelText}>Cancel</Text>
+              <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
@@ -708,8 +707,8 @@ export default function PostDetailScreen({
           onPress={() => setCommentDeleteTarget(null)}
         >
           <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.modalTitle}>Delete comment?</Text>
-            <Text style={styles.modalBody}>This comment will be removed.</Text>
+            <Text style={styles.modalTitle}>{t('ui.deleteCommentTitle')}</Text>
+            <Text style={styles.modalBody}>{t('ui.deleteCommentBody')}</Text>
             <TouchableOpacity
               style={styles.modalDangerBtn}
               onPress={() => void confirmDeleteComment()}
@@ -717,7 +716,7 @@ export default function PostDetailScreen({
               disabled={isDeletingComment}
             >
               <Text style={styles.modalDangerText}>
-                {isDeletingComment ? 'Deleting…' : 'Delete'}
+                {isDeletingComment ? t('ui.deleting') : t('ui.delete')}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -725,7 +724,7 @@ export default function PostDetailScreen({
               onPress={() => setCommentDeleteTarget(null)}
               disabled={isDeletingComment}
             >
-              <Text style={styles.modalCancelText}>Cancel</Text>
+              <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
@@ -743,10 +742,8 @@ export default function PostDetailScreen({
             onPress={(e) => e.stopPropagation()}
           >
             <View style={styles.sheetHandle} />
-            <Text style={styles.modalTitle}>Report comment</Text>
-            <Text style={styles.reportDescription}>
-              Choose a reason. Add details if you want.
-            </Text>
+            <Text style={styles.modalTitle}>{t('ui.reportComment')}</Text>
+            <Text style={styles.reportDescription}>{t('shell.reportHelp')}</Text>
             <View style={styles.reportReasons}>
               {REPORT_REASONS.map((item) => (
                 <TouchableOpacity
@@ -760,7 +757,7 @@ export default function PostDetailScreen({
               ))}
             </View>
             <TextInput
-              placeholder="Describe the issue..."
+              placeholder={t('shell.reportIssue')}
               placeholderTextColor={colors.textSecondary}
               style={styles.reportInput}
               multiline
@@ -772,14 +769,14 @@ export default function PostDetailScreen({
             {reportNotice ? <Text style={styles.reportHint}>{reportNotice}</Text> : null}
             <View style={styles.reportActions}>
               <Button
-                title="Cancel"
+                title={t('common.cancel')}
                 variant="secondary"
                 style={styles.halfBtn}
                 disabled={reportBusy}
                 onPress={closeCommentReport}
               />
               <Button
-                title="Send Report"
+                title={t('shell.sendReport')}
                 style={styles.halfBtn}
                 disabled={!canSendReport}
                 onPress={() => void submitCommentReport()}
@@ -791,7 +788,7 @@ export default function PostDetailScreen({
 
       <ContentReportSheet
         visible={reportPostOpen}
-        title="Report post"
+        title={t('ui.reportPost')}
         targetType="post"
         targetId={post.id}
         onClose={() => setReportPostOpen(false)}

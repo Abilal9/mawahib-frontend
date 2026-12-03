@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { t } from '../../i18n/runtime';
 import { toImageSource } from '../../utils/image';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
@@ -88,7 +89,7 @@ export default function DocumentViewerModal({ source, onClose }: Props) {
           <TouchableOpacity
             onPress={onClose}
             hitSlop={10}
-            accessibilityLabel="Close viewer"
+            accessibilityLabel={t('ui.closeViewer')}
             style={styles.closeBtn}
           >
             <Ionicons name="close" size={26} color={colors.text} />

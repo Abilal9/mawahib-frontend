@@ -6,6 +6,7 @@ import LocationSelectors from '../../components/ui/LocationSelectors';
 import { colors, spacing, typography } from '../../theme';
 import { useMyProfile } from '../../context/ProfileContext';
 import { ProfileSetupStepProps } from './stepProps';
+import { t } from '../../i18n/runtime';
 import {
   normalizeCountryCode,
   type CountryCode,
@@ -54,7 +55,7 @@ export default function ProfileSetupStep1({
     const trimmedName = name.trim();
     if (!trimmedName) return;
     if (locationDirty && !locationComplete) {
-      Alert.alert('Choose a city', 'Please select a city.');
+      Alert.alert(t('setup.chooseCity'), t('setup.chooseCityBody'));
       return;
     }
 
@@ -69,7 +70,7 @@ export default function ProfileSetupStep1({
       if (mountedRef.current) afterSuccess();
     } catch {
       if (mountedRef.current) {
-        Alert.alert('Could not save profile', 'Please try again.');
+        Alert.alert(t('setup.couldNotSave'), t('setup.pleaseTryAgain'));
       }
     } finally {
       saveInFlightRef.current = false;
@@ -81,21 +82,21 @@ export default function ProfileSetupStep1({
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <Text style={styles.stepLabel}>
-          Step {step} of {totalSteps}
+          {t('setup.step', { step, total: totalSteps })}
         </Text>
-        <Text style={styles.title}>Basic Info</Text>
-        <Text style={styles.subtitle}>Tell us about yourself</Text>
+        <Text style={styles.title}>{t('setup.basic')}</Text>
+        <Text style={styles.subtitle}>{t('setup.basicSubtitle')}</Text>
 
         <TextInput
-          label="Full Name"
-          placeholder="Your name"
+          label={t('setup.fullName')}
+          placeholder={t('setup.namePlaceholder')}
           value={name}
           onChangeText={setName}
           editable={!saving}
         />
         <TextInput
-          label="Bio"
-          placeholder="A short bio about you and your work..."
+          label={t('setup.bio')}
+          placeholder={t('setup.bioPlaceholder')}
           value={bio}
           onChangeText={setBioDraft}
           multiline
@@ -116,7 +117,7 @@ export default function ProfileSetupStep1({
 
       <View style={styles.footer}>
         <Button
-          title="Continue"
+          title={t('setup.continue')}
           onPress={() => {
             void persist('continue', onNext);
           }}
@@ -126,7 +127,7 @@ export default function ProfileSetupStep1({
         />
         <View style={styles.secondaryRow}>
           <Button
-            title="Skip"
+            title={t('setup.skip')}
             variant="outline"
             onPress={() => {
               if (saveInFlightRef.current) return;
@@ -136,7 +137,7 @@ export default function ProfileSetupStep1({
             style={styles.halfBtn}
           />
           <Button
-            title="Save & exit"
+            title={t('setup.saveExit')}
             variant="outline"
             onPress={() => {
               void persist('exit', onSave);

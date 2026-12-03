@@ -19,6 +19,8 @@ import { usePayableEngagement } from '../../hooks/usePayableEngagement';
 import { useEngagementPayment } from '../../hooks/useEngagementPayment';
 import { returnToRequestAfterPayment } from '../../utils/paymentNavigation';
 import { PAYMENTS_MOCK_MODE } from '../../config/payments';
+import { t } from '../../i18n/runtime';
+import { paymentCopy } from '../../i18n/paymentCopy';
 
 /**
  * Mawahib-branded Apple Pay confirmation. This is NOT the native Apple Pay
@@ -70,7 +72,7 @@ export default function ApplePayScreen({
           <View>
             <Text style={styles.merchantName}>Mawahib</Text>
             <Text style={styles.merchantDesc} numberOfLines={1}>
-              {payable.engagement?.title ?? 'Service Payment'}
+              {payable.engagement?.title ?? t('pay.servicePayment')}
             </Text>
           </View>
         </View>
@@ -89,11 +91,11 @@ export default function ApplePayScreen({
 
         {payable.blockedReason || payable.error ? (
           <Text style={styles.errorText}>
-            {payable.blockedReason ?? payable.error}
+            {paymentCopy(payable.blockedReason ?? payable.error)}
           </Text>
         ) : null}
         {payment.error ? (
-          <Text style={styles.errorText}>{payment.error}</Text>
+          <Text style={styles.errorText}>{paymentCopy(payment.error)}</Text>
         ) : null}
 
         <TouchableOpacity
@@ -104,13 +106,13 @@ export default function ApplePayScreen({
         >
           <Ionicons name="logo-apple" size={22} color={colors.white} />
           <Text style={styles.applePayText}>
-            {payment.error ? 'Try again' : 'Pay'}
+            {payment.error ? t('pay.tryAgain') : t('pay.pay')}
           </Text>
         </TouchableOpacity>
 
         {PAYMENTS_MOCK_MODE ? (
           <Text style={styles.mockHint}>
-            Test payment — no real money is charged.
+            {t('pay.mockShort')}
           </Text>
         ) : null}
 
@@ -122,7 +124,7 @@ export default function ApplePayScreen({
             }
             style={styles.devLink}
           >
-            <Text style={styles.devLinkText}>Dev: simulate declined payment</Text>
+            <Text style={styles.devLinkText}>{t('pay.devDecline')}</Text>
           </TouchableOpacity>
         ) : null}
 
@@ -131,11 +133,11 @@ export default function ApplePayScreen({
           style={styles.cancelButton}
           disabled={busy}
         >
-          <Text style={styles.cancelText}>Cancel</Text>
+          <Text style={styles.cancelText}>{t('pay.cancel')}</Text>
         </TouchableOpacity>
       </View>
 
-      <ActionBusyOverlay visible={busy} message="Processing payment…" />
+      <ActionBusyOverlay visible={busy} message={t('pay.processing')} />
     </ScreenContainer>
   );
 }

@@ -17,6 +17,7 @@ import { useAuthGate } from '../../context/AuthGateContext';
 import BookmarkButton from '../../components/ui/BookmarkButton';
 import { colors, spacing, typography } from '../../theme';
 import type { SignedOutScreenProps } from '../../navigation/types';
+import { t } from '../../i18n/runtime';
 
 /**
  * Public post detail. Like/Save/comments open the Auth Gate. No mutations.
@@ -41,7 +42,7 @@ export default function GuestPostDetailScreen({
   return (
     <ScreenContainer padded={false} safeTop={false} backgroundColor={colors.background}>
       <StatusBar style="dark" />
-      <GuestScreenHeader onBack={() => navigation.goBack()} title="Post" />
+      <GuestScreenHeader onBack={() => navigation.goBack()} title={t('ui.post')} />
       {loading ? (
         <GuestStatusBlock loading />
       ) : notFound || !post ? (

@@ -2,7 +2,7 @@
  * Arabic stays unavailable in the menu until built-in wording and RTL coverage
  * are ready. The preference logic already accepts `ar`.
  */
-export const arabicChoiceEnabled = false;
+export const arabicChoiceEnabled = true;
 
 export const APP_LOCALES = ['en', 'ar'] as const;
 

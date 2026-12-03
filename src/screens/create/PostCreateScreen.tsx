@@ -21,6 +21,7 @@ import { usePosts } from '../../context/PostsContext';
 import { useMyProfile } from '../../context/ProfileContext';
 import { pickAndUploadImage } from '../../lib/uploadMedia';
 import { MAX_POST_IMAGES } from '../../constants/posts';
+import { t } from '../../i18n/runtime';
 
 type LocalMedia = { uri: string; mediaAssetId: string };
 
@@ -38,7 +39,7 @@ export default function PostCreateScreen({ navigation }: ScreenProps<'PostCreate
 
   const handleAddMedia = async () => {
     if (media.length >= MAX_POST_IMAGES) {
-      Alert.alert('Image limit', `You can add up to ${MAX_POST_IMAGES} images per post.`);
+      Alert.alert(t('compose.imageLimit'), t('compose.imageLimitBody', { count: MAX_POST_IMAGES }));
       return;
     }
     setUploading(true);
@@ -48,8 +49,8 @@ export default function PostCreateScreen({ navigation }: ScreenProps<'PostCreate
       setMedia((prev) => {
         if (prev.length >= MAX_POST_IMAGES) {
           Alert.alert(
-            'Image limit',
-            `You can add up to ${MAX_POST_IMAGES} images per post.`,
+            t('compose.imageLimit'),
+            t('compose.imageLimitBody', { count: MAX_POST_IMAGES }),
           );
           return prev;
         }
@@ -57,8 +58,8 @@ export default function PostCreateScreen({ navigation }: ScreenProps<'PostCreate
       });
     } catch (e) {
       Alert.alert(
-        'Upload failed',
-        e instanceof Error ? e.message : 'Could not upload image',
+        t('compose.uploadFailed'),
+        e instanceof Error ? e.message : t('compose.couldNotUpload'),
       );
     } finally {
       setUploading(false);
@@ -78,8 +79,8 @@ export default function PostCreateScreen({ navigation }: ScreenProps<'PostCreate
       navigation.goBack();
     } catch (e) {
       Alert.alert(
-        'Could not create post',
-        e instanceof Error ? e.message : 'Please try again',
+        t('compose.couldNotCreate'),
+        e instanceof Error && e.message ? e.message : t('compose.pleaseTryAgain'),
       );
     } finally {
       postingRef.current = false;
@@ -92,11 +93,11 @@ export default function PostCreateScreen({ navigation }: ScreenProps<'PostCreate
       <StatusBar style="dark" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.cancelBtn}>Cancel</Text>
+          <Text style={styles.cancelBtn}>{t('compose.cancel')}</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>New Post</Text>
+        <Text style={styles.headerTitle}>{t('compose.newPost')}</Text>
         <Button
-          title={posting ? '…' : 'Post'}
+          title={posting ? '…' : t('compose.postAction')}
           size="sm"
           onPress={() => void handlePost()}
           disabled={!canPost}
@@ -106,7 +107,7 @@ export default function PostCreateScreen({ navigation }: ScreenProps<'PostCreate
       <ScrollView contentContainerStyle={styles.content}>
         <TextInput
           style={styles.caption}
-          placeholder="Write a caption..."
+          placeholder={t('compose.captionPlaceholder')}
           placeholderTextColor={colors.textSecondary}
           value={caption}
           onChangeText={setCaption}
@@ -125,6 +126,7 @@ export default function PostCreateScreen({ navigation }: ScreenProps<'PostCreate
               <View key={item.mediaAssetId} style={styles.mediaSlot}>
                 <Image source={toImageSource(item.uri)} style={styles.mediaImage} contentFit="cover" />
                 <TouchableOpacity
+                  accessibilityLabel={t('compose.removePhoto')}
                   style={styles.removeMedia}
                   onPress={() =>
                     setMedia((prev) =>
@@ -138,6 +140,7 @@ export default function PostCreateScreen({ navigation }: ScreenProps<'PostCreate
             ))}
             {media.length < MAX_POST_IMAGES ? (
               <TouchableOpacity
+                accessibilityLabel={t('compose.addPhoto')}
                 style={styles.addMedia}
                 onPress={() => void handleAddMedia()}
                 activeOpacity={0.8}

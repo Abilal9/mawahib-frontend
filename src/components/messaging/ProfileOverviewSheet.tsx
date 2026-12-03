@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { chevronForwardIcon } from '../../i18n/direction';
+import { t } from '../../i18n/runtime';
 import {
   View,
   Text,
@@ -121,7 +122,7 @@ export default function ProfileOverviewSheet({
             <View style={styles.centered}>
               <Text style={styles.errorText}>{error}</Text>
               <TouchableOpacity onPress={onClose} style={styles.closeLink}>
-                <Text style={styles.closeLinkText}>Close</Text>
+                <Text style={styles.closeLinkText}>{t('ui.close')}</Text>
               </TouchableOpacity>
             </View>
           ) : user ? (
@@ -201,7 +202,7 @@ export default function ProfileOverviewSheet({
                     onOpenMedia();
                   }}
                   activeOpacity={0.85}
-                  accessibilityLabel="View shared media"
+                  accessibilityLabel={t('ui.viewMedia')}
                 >
                   <Ionicons
                     name="images-outline"

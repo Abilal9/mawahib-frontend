@@ -19,6 +19,14 @@ import { usePayableEngagement } from '../../hooks/usePayableEngagement';
 import { addonLines } from '../../utils/chargeableTotal';
 import { PAYMENTS_MOCK_MODE } from '../../config/payments';
 import type { ApiPaymentMethod } from '../../services/paymentsApi';
+import { t } from '../../i18n/runtime';
+import { paymentCopy } from '../../i18n/paymentCopy';
+import { packageTierLabel } from '../../i18n/profileLabels';
+
+function methodCopy(id: ApiPaymentMethod): { title: string; subtitle: string } {
+  if (id === 'card') return { title: t('pay.card'), subtitle: t('pay.cardBrands') };
+  return { title: t('pay.applePay'), subtitle: t('pay.applePayHint') };
+}
 
 const METHODS: {
   id: ApiPaymentMethod;
@@ -28,14 +36,14 @@ const METHODS: {
 }[] = [
   {
     id: 'apple_pay',
-    title: 'Apple Pay',
-    subtitle: 'Confirm in one tap',
+    title: '',
+    subtitle: '',
     icon: 'logo-apple',
   },
   {
     id: 'card',
-    title: 'Credit / Debit Card',
-    subtitle: 'Visa or Mastercard',
+    title: '',
+    subtitle: '',
     icon: 'card-outline',
   },
 ];
@@ -74,7 +82,7 @@ export default function ConfirmPaymentScreen({
         >
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Payment Summary</Text>
+        <Text style={styles.headerTitle}>{t('pay.summary')}</Text>
         <View style={styles.backButton} />
       </View>
 
@@ -85,9 +93,9 @@ export default function ConfirmPaymentScreen({
       ) : !engagement ? (
         <View style={styles.centered}>
           <Text style={styles.errorText}>
-            {payable.error ?? 'Payment not found'}
+            {paymentCopy(payable.error) || t('pay.notFound')}
           </Text>
-          <Button title="Retry" onPress={() => void payable.reload()} />
+          <Button title={t('pay.retry')} onPress={() => void payable.reload()} />
         </View>
       ) : (
         <>
@@ -96,17 +104,17 @@ export default function ConfirmPaymentScreen({
             contentContainerStyle={styles.content}
           >
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryLabel}>Order Summary</Text>
+              <Text style={styles.summaryLabel}>{t('pay.orderSummary')}</Text>
               <Text style={styles.serviceName}>{engagement.title}</Text>
               <Text style={styles.serviceProvider}>
-                by {engagement.provider.displayName}
+                {t('pay.byProvider', { name: engagement.provider.displayName })}
               </Text>
               <View style={styles.divider} />
 
               {detail ? (
                 <View style={styles.lineRow}>
                   <Text style={styles.lineLabel} numberOfLines={1}>
-                    {detail.packageName || 'Package price'}
+                    {detail.packageName ? packageTierLabel(detail.packageName) : t('pay.packagePrice')}
                   </Text>
                   <MoneyAmount
                     amount={Number(detail.packagePrice)}
@@ -132,7 +140,7 @@ export default function ConfirmPaymentScreen({
 
               <View style={styles.divider} />
               <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>Total</Text>
+                <Text style={styles.totalLabel}>{t('pay.total')}</Text>
                 {payable.amount !== null ? (
                   <MoneyAmount
                     amount={payable.amount}
@@ -153,13 +161,14 @@ export default function ConfirmPaymentScreen({
                   size={18}
                   color={colors.textSecondary}
                 />
-                <Text style={styles.noticeText}>{payable.blockedReason}</Text>
+                <Text style={styles.noticeText}>{paymentCopy(payable.blockedReason)}</Text>
               </View>
             ) : (
               <>
-                <Text style={styles.sectionTitle}>Payment Method</Text>
+                <Text style={styles.sectionTitle}>{t('pay.method')}</Text>
                 {METHODS.map((item) => {
                   const selected = method === item.id;
+                  const copy = methodCopy(item.id);
                   return (
                     <TouchableOpacity
                       key={item.id}
@@ -172,9 +181,9 @@ export default function ConfirmPaymentScreen({
                     >
                       <Ionicons name={item.icon} size={24} color={colors.text} />
                       <View style={styles.methodInfo}>
-                        <Text style={styles.methodTitle}>{item.title}</Text>
+                        <Text style={styles.methodTitle}>{copy.title}</Text>
                         <Text style={styles.methodSubtitle}>
-                          {item.subtitle}
+                          {copy.subtitle}
                         </Text>
                       </View>
                       {selected ? (
@@ -189,7 +198,7 @@ export default function ConfirmPaymentScreen({
                 })}
                 {PAYMENTS_MOCK_MODE ? (
                   <Text style={styles.mockHint}>
-                    Test payments only — no real money is charged.
+                    {t('pay.mock')}
                   </Text>
                 ) : null}
               </>
@@ -199,7 +208,7 @@ export default function ConfirmPaymentScreen({
           {payable.blockedReason ? null : (
             <View style={styles.footer}>
               <Button
-                title="Continue"
+                title={t('pay.continue')}
                 onPress={onContinue}
                 disabled={!payable.canPay}
                 fullWidth

@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
+import { t } from '../../i18n/runtime';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../theme';
@@ -193,7 +194,7 @@ export default function ChatImageLightbox({
             style={[styles.closeButton, { top: spacing.md }]}
             onPress={animateClose}
             hitSlop={12}
-            accessibilityLabel="Close image"
+            accessibilityLabel={t('ui.closeImage')}
           >
             <Ionicons name="close" size={28} color={colors.white} />
           </TouchableOpacity>

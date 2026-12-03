@@ -11,6 +11,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { t } from '../../i18n/runtime';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -118,7 +119,7 @@ export default function CreateActionMenu() {
           style={[styles.dismissArea, { bottom: tabBarTotalHeight }]}
           onPress={close}
           accessibilityRole="button"
-          accessibilityLabel="Close create menu"
+          accessibilityLabel={t('ui.closeCreate')}
         >
           <Animated.View
             pointerEvents="none"
@@ -196,7 +197,7 @@ export default function CreateActionMenu() {
           ]}
           onPress={close}
           accessibilityRole="button"
-          accessibilityLabel="Close create menu"
+          accessibilityLabel={t('ui.closeCreate')}
         />
       </View>
     </Modal>

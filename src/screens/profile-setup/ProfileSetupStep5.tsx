@@ -3,6 +3,25 @@ import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-nati
 import Button from '../../components/ui/Button';
 import { colors, spacing, radius, typography } from '../../theme';
 import { ProfileSetupStepProps } from './stepProps';
+import { t } from '../../i18n/runtime';
+import type { MessageKey } from '../../i18n/messages';
+
+const DAY_LABEL: Record<string, MessageKey> = {
+  Mon: 'setup.mon',
+  Tue: 'setup.tue',
+  Wed: 'setup.wed',
+  Thu: 'setup.thu',
+  Fri: 'setup.fri',
+  Sat: 'setup.sat',
+  Sun: 'setup.sun',
+};
+
+const SLOT_LABEL: Record<string, MessageKey> = {
+  '9 AM - 12 PM': 'setup.morning',
+  '12 PM - 3 PM': 'setup.midday',
+  '3 PM - 6 PM': 'setup.afternoon',
+  '6 PM - 9 PM': 'setup.evening',
+};
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const TIME_SLOTS = ['9 AM - 12 PM', '12 PM - 3 PM', '3 PM - 6 PM', '6 PM - 9 PM'];
@@ -25,12 +44,12 @@ export default function ProfileSetupStep5({
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <Text style={styles.stepLabel}>
-          Step {step} of {totalSteps}
+          {t('setup.step', { step, total: totalSteps })}
         </Text>
-        <Text style={styles.title}>Availability</Text>
-        <Text style={styles.subtitle}>When are you available for work?</Text>
+        <Text style={styles.title}>{t('setup.availability')}</Text>
+        <Text style={styles.subtitle}>{t('setup.availabilitySubtitle')}</Text>
 
-        <Text style={styles.sectionTitle}>Available Days</Text>
+        <Text style={styles.sectionTitle}>{t('setup.days')}</Text>
         <View style={styles.chipRow}>
           {DAYS.map((day) => (
             <TouchableOpacity
@@ -40,13 +59,13 @@ export default function ProfileSetupStep5({
               activeOpacity={0.8}
             >
               <Text style={[styles.chipText, selectedDays.includes(day) && styles.chipTextSelected]}>
-                {day}
+                {t(DAY_LABEL[day])}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        <Text style={styles.sectionTitle}>Time Slots</Text>
+        <Text style={styles.sectionTitle}>{t('setup.slots')}</Text>
         <View style={styles.chipColumn}>
           {TIME_SLOTS.map((slot) => (
             <TouchableOpacity
@@ -58,7 +77,7 @@ export default function ProfileSetupStep5({
               <Text
                 style={[styles.chipText, selectedSlots.includes(slot) && styles.chipTextSelected]}
               >
-                {slot}
+                {t(SLOT_LABEL[slot])}
               </Text>
             </TouchableOpacity>
           ))}
@@ -67,11 +86,11 @@ export default function ProfileSetupStep5({
 
       <View style={styles.footer}>
         {onBack ? (
-          <Button title="Back" variant="outline" onPress={onBack} style={styles.secondary} />
+          <Button title={t('setup.back')} variant="outline" onPress={onBack} style={styles.secondary} />
         ) : null}
-        <Button title="Complete Setup" onPress={onNext} fullWidth />
-        <Button title="Save & exit" variant="ghost" onPress={onSave} fullWidth style={styles.secondary} />
-        <Button title="Skip" variant="ghost" onPress={onNext} fullWidth />
+        <Button title={t('setup.complete')} onPress={onNext} fullWidth />
+        <Button title={t('setup.saveExit')} variant="ghost" onPress={onSave} fullWidth style={styles.secondary} />
+        <Button title={t('setup.skip')} variant="ghost" onPress={onNext} fullWidth />
       </View>
     </View>
   );

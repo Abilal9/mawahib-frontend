@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import Button from '../ui/Button';
 import { colors, spacing, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 
 /**
  * Blocks the product tree during fail-closed media-cache cleanup.
@@ -24,13 +25,10 @@ export default function AuthTransitionOverlay({
     <View style={styles.overlay} pointerEvents="auto">
       {failed ? (
         <>
-          <Text style={styles.title}>Couldn’t clear saved images</Text>
-          <Text style={styles.body}>
-            Images from the previous session are still on this device. Try again
-            before continuing.
-          </Text>
+          <Text style={styles.title}>{t('ui.clearImages')}</Text>
+          <Text style={styles.body}>{t('ui.clearImagesBody')}</Text>
           <Button
-            title="Try again"
+            title={t('ui.tryAgain')}
             onPress={() => onRetry?.()}
             loading={retrying}
             disabled={retrying}
@@ -41,7 +39,7 @@ export default function AuthTransitionOverlay({
           size="large"
           color={colors.primary}
           accessibilityRole="progressbar"
-          accessibilityLabel="Loading"
+          accessibilityLabel={t('ui.loading')}
         />
       )}
     </View>

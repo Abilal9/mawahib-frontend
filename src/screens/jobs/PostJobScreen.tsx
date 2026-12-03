@@ -404,7 +404,7 @@ export default function PostJobScreen({ route, navigation }: ScreenProps<'PostJo
         }}
       />
 
-      <ActionBusyOverlay visible={submitting} message="Publishing job…" />
+      <ActionBusyOverlay visible={submitting} message={t('ui.publishingJob')} />
       <SuccessConfirmationModal
         visible={successVisible}
         title={successTitle}

@@ -158,13 +158,13 @@ export default function CalendarScreen({ navigation }: ScreenProps<'Calendar'>) 
 
         <View style={styles.eventsSection}>
           {calendar.phase !== 'error' && !page ? (
-            <Text style={styles.noEvents}>Loading calendar…</Text>
+            <Text style={styles.noEvents}>{t('ui.loadingCalendar')}</Text>
           ) : null}
           {calendar.phase === 'error' ? (
             <View>
-              <Text style={styles.noEvents}>Couldn{"'"}t load calendar</Text>
+              <Text style={styles.noEvents}>{t('ui.calendarFailed')}</Text>
               <TouchableOpacity onPress={calendar.retry} style={styles.retry} accessibilityRole="button">
-                <Text style={styles.retryText}>Try again</Text>
+                <Text style={styles.retryText}>{t('ui.tryAgain')}</Text>
               </TouchableOpacity>
             </View>
           ) : null}

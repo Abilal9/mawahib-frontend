@@ -6,6 +6,7 @@ import ScreenContainer from '../../components/ui/ScreenContainer';
 import { colors, spacing, typography } from '../../theme';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
+import { t } from '../../i18n/runtime';
 
 /** Unregistered orphan — kept for later story/video capture wiring. */
 export default function VideoCaptureScreen({
@@ -19,7 +20,7 @@ export default function VideoCaptureScreen({
     <ScreenContainer padded={false} backgroundColor="#000">
       <StatusBar style="light" />
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
+        <TouchableOpacity accessibilityLabel={t('compose.close')} onPress={() => navigation.goBack()}>
           <Ionicons name="close" size={28} color={colors.white} />
         </TouchableOpacity>
         <Text style={styles.timer}>{recording ? '00:12' : '00:00'}</Text>
@@ -30,7 +31,7 @@ export default function VideoCaptureScreen({
 
       <View style={styles.viewfinder}>
         <Ionicons name="videocam-outline" size={64} color={colors.white + '40'} />
-        <Text style={styles.placeholderText}>Video Preview</Text>
+        <Text style={styles.placeholderText}>{t('compose.videoPreview')}</Text>
       </View>
 
       <View style={styles.controls}>
@@ -45,7 +46,7 @@ export default function VideoCaptureScreen({
         >
           <View style={[styles.recordInner, recording && styles.recordInnerActive]} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.sideButton}>
+        <TouchableOpacity accessibilityLabel={t('compose.flipCamera')} style={styles.sideButton}>
           <Ionicons name="camera-reverse-outline" size={28} color={colors.white} />
         </TouchableOpacity>
       </View>

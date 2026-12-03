@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 
 const AUTO_DISMISS_MS = 3000;
 const SWIPE_DISMISS_DY = 36;
@@ -98,7 +99,7 @@ export default function AppToast({ message, onDismiss }: AppToastProps) {
         <TouchableOpacity
           onPress={dismiss}
           hitSlop={12}
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t('ui.dismiss')}
         >
           <Ionicons name="close" size={18} color={colors.textSecondary} />
         </TouchableOpacity>

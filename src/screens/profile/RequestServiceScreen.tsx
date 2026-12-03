@@ -1053,7 +1053,7 @@ export default function RequestServiceScreen({
         }}
       />
 
-      <ActionBusyOverlay visible={submitting} message="Sending request…" />
+      <ActionBusyOverlay visible={submitting} message={t('ui.sendingRequest')} />
       <SuccessConfirmationModal
         visible={successVisible}
         title={successTitle}

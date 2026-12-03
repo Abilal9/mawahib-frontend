@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button';
 import { colors, spacing, radius, typography } from '../../theme';
 import { useMyProfile } from '../../context/ProfileContext';
 import { ProfileSetupStepProps } from './stepProps';
+import { t } from '../../i18n/runtime';
 
 const SETUP_PORTFOLIO_ID = 'setup-portfolio';
 
@@ -62,16 +63,17 @@ export default function ProfileSetupStep3({
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <Text style={styles.stepLabel}>
-          Step {step} of {totalSteps}
+          {t('setup.step', { step, total: totalSteps })}
         </Text>
-        <Text style={styles.title}>Portfolio Photos</Text>
-        <Text style={styles.subtitle}>Upload your best work to showcase your talent</Text>
+        <Text style={styles.title}>{t('setup.photos')}</Text>
+        <Text style={styles.subtitle}>{t('setup.photosSubtitle')}</Text>
 
         <View style={styles.grid}>
           {photos.map((uri, i) => (
             <View key={i} style={styles.photoSlot}>
               <Image source={{ uri }} style={styles.photo} contentFit="cover" />
               <TouchableOpacity
+                accessibilityLabel={t('setup.removePhoto')}
                 style={styles.removeButton}
                 onPress={() => setPhotos(photos.filter((_, idx) => idx !== i))}
               >
@@ -82,7 +84,7 @@ export default function ProfileSetupStep3({
           {photos.length < 6 && (
             <TouchableOpacity style={styles.addSlot} onPress={addPlaceholder} activeOpacity={0.8}>
               <Ionicons name="add" size={32} color={colors.primary} />
-              <Text style={styles.addText}>Add Photo</Text>
+              <Text style={styles.addText}>{t('setup.addPhoto')}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -90,11 +92,11 @@ export default function ProfileSetupStep3({
 
       <View style={styles.footer}>
         {onBack ? (
-          <Button title="Back" variant="outline" onPress={onBack} style={styles.secondary} />
+          <Button title={t('setup.back')} variant="outline" onPress={onBack} style={styles.secondary} />
         ) : null}
-        <Button title="Continue" onPress={handleContinue} fullWidth />
-        <Button title="Save & exit" variant="ghost" onPress={handleSave} fullWidth style={styles.secondary} />
-        <Button title="Skip" variant="ghost" onPress={onNext} fullWidth />
+        <Button title={t('setup.continue')} onPress={handleContinue} fullWidth />
+        <Button title={t('setup.saveExit')} variant="ghost" onPress={handleSave} fullWidth style={styles.secondary} />
+        <Button title={t('setup.skip')} variant="ghost" onPress={onNext} fullWidth />
       </View>
     </View>
   );

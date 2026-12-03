@@ -7,6 +7,7 @@ import { useMyProfile } from '../../context/ProfileContext';
 import { selectionsFromProfile, type ProfileSkillSelection } from '../../domain/profileSkills';
 import { ApiError } from '../../lib/apiClient';
 import { ProfileSetupStepProps } from './stepProps';
+import { t } from '../../i18n/runtime';
 
 export default function ProfileSetupStep2({
   onNext,
@@ -47,12 +48,12 @@ export default function ProfileSetupStep2({
           : null;
       if (mountedRef.current) {
         Alert.alert(
-          'Could not save skills',
+          t('setup.couldNotSaveSkills'),
           canonical
-            ? `Choose ${canonical} from the suggestions.`
-            : err instanceof Error
+            ? t('setup.chooseSkill', { name: canonical })
+            : err instanceof Error && err.message
               ? err.message
-              : 'Please try again',
+              : t('setup.pleaseTryAgain'),
         );
       }
     } finally {
@@ -65,19 +66,17 @@ export default function ProfileSetupStep2({
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <Text style={styles.stepLabel}>
-          Step {step} of {totalSteps}
+          {t('setup.step', { step, total: totalSteps })}
         </Text>
-        <Text style={styles.title}>Your Skills</Text>
-        <Text style={styles.subtitle}>
-          Search for a skill, or add your own if it isn’t listed.
-        </Text>
+        <Text style={styles.title}>{t('setup.skills')}</Text>
+        <Text style={styles.subtitle}>{t('setup.skillsSubtitle')}</Text>
         <TalentChipsEditor value={selected} onChange={setSelected} disabled={saving} />
       </ScrollView>
 
       <View style={styles.footer}>
         {onBack ? (
           <Button
-            title="Back"
+            title={t('setup.back')}
             variant="outline"
             onPress={() => {
               if (saveInFlightRef.current || !onBack) return;
@@ -88,7 +87,7 @@ export default function ProfileSetupStep2({
           />
         ) : null}
         <Button
-          title="Continue"
+          title={t('setup.continue')}
           onPress={() => {
             void persistAnd(onNext);
           }}
@@ -97,7 +96,7 @@ export default function ProfileSetupStep2({
         />
         <View style={styles.secondaryRow}>
           <Button
-            title="Skip"
+            title={t('setup.skip')}
             variant="outline"
             onPress={() => {
               if (saveInFlightRef.current) return;
@@ -107,7 +106,7 @@ export default function ProfileSetupStep2({
             style={styles.halfBtn}
           />
           <Button
-            title="Save & exit"
+            title={t('setup.saveExit')}
             variant="outline"
             onPress={() => {
               void persistAnd(onSave);

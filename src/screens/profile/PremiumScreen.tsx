@@ -8,30 +8,32 @@ import Button from '../../components/ui/Button';
 import MoneyAmount from '../../components/ui/MoneyAmount';
 import { colors, spacing, radius, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
+import { t } from '../../i18n/runtime';
+import type { MessageKey } from '../../i18n/messages';
 
 const PLANS = [
   {
     id: 'basic',
-    name: 'Basic',
+    name: 'premium.basic' as MessageKey,
     price: null as string | null,
-    period: '',
-    features: ['Profile & Portfolio', '5 job applications/mo', 'Basic search'],
+    period: '' as '' | 'premium.month',
+    features: ['premium.profile', 'premium.applications', 'premium.search'] as MessageKey[],
     popular: false,
   },
   {
     id: 'pro',
-    name: 'Pro',
+    name: 'premium.pro' as MessageKey,
     price: '49',
-    period: '/month',
-    features: ['Unlimited applications', 'Priority in search', 'Analytics dashboard'],
+    period: 'premium.month' as const,
+    features: ['premium.unlimited', 'premium.priority', 'premium.analytics'] as MessageKey[],
     popular: true,
   },
   {
     id: 'business',
-    name: 'Business',
+    name: 'premium.business' as MessageKey,
     price: '149',
-    period: '/month',
-    features: ['Everything in Pro', 'Team accounts', 'Job posting', 'Dedicated support', 'API access'],
+    period: 'premium.month' as const,
+    features: ['premium.everything', 'premium.team', 'premium.posting', 'premium.support', 'premium.api'] as MessageKey[],
     popular: false,
   },
 ];
@@ -46,17 +48,15 @@ export default function PremiumScreen({ navigation }: ScreenProps<'Premium'>) {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Mawahib Premium</Text>
+        <Text style={styles.headerTitle}>{t('premium.title')}</Text>
         <View style={styles.backButton} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <Ionicons name="diamond" size={48} color={colors.primary} />
-          <Text style={styles.heroTitle}>Unlock Your Full Potential</Text>
-          <Text style={styles.heroSubtitle}>
-            Get discovered faster, access premium features, and grow your creative career.
-          </Text>
+          <Text style={styles.heroTitle}>{t('premium.hero')}</Text>
+          <Text style={styles.heroSubtitle}>{t('premium.heroBody')}</Text>
         </View>
 
         {PLANS.map((plan) => (
@@ -68,11 +68,11 @@ export default function PremiumScreen({ navigation }: ScreenProps<'Premium'>) {
           >
             {plan.popular && (
               <View style={styles.popularBadge}>
-                <Text style={styles.popularText}>Most Popular</Text>
+                <Text style={styles.popularText}>{t('premium.popular')}</Text>
               </View>
             )}
             <View style={styles.planHeader}>
-              <Text style={styles.planName}>{plan.name}</Text>
+              <Text style={styles.planName}>{t(plan.name)}</Text>
               <View style={styles.priceRow}>
                 {plan.price ? (
                   <MoneyAmount
@@ -81,17 +81,17 @@ export default function PremiumScreen({ navigation }: ScreenProps<'Premium'>) {
                     textStyle={styles.planPrice}
                   />
                 ) : (
-                  <Text style={styles.planPrice}>Free</Text>
+                  <Text style={styles.planPrice}>{t('premium.free')}</Text>
                 )}
                 {plan.period ? (
-                  <Text style={styles.planPeriod}>{plan.period}</Text>
+                  <Text style={styles.planPeriod}>{t(plan.period)}</Text>
                 ) : null}
               </View>
             </View>
             {plan.features.map((feature) => (
               <View key={feature} style={styles.featureRow}>
                 <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
-                <Text style={styles.featureText}>{feature}</Text>
+                <Text style={styles.featureText}>{t(feature)}</Text>
               </View>
             ))}
             {selected === plan.id && (
@@ -104,8 +104,8 @@ export default function PremiumScreen({ navigation }: ScreenProps<'Premium'>) {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button title="Subscribe Now" onPress={() => navigation.goBack()} fullWidth />
-        <Text style={styles.terms}>Cancel anytime. Terms apply.</Text>
+        <Button title={t('ui.subscribe')} onPress={() => navigation.goBack()} fullWidth />
+        <Text style={styles.terms}>{t('premium.terms')}</Text>
       </View>
     </ScreenContainer>
   );

@@ -97,7 +97,7 @@ export default function DeleteAccountScreen() {
       setView(await loadDeletionRequest());
     } catch (err) {
       setView(null);
-      setError(err instanceof ApiError ? err.message : 'Deletion status is unavailable. Try again.');
+      setError(err instanceof ApiError ? err.message : t('delete.statusUnavailable'));
     } finally {
       setLoading(false);
     }
@@ -115,7 +115,7 @@ export default function DeleteAccountScreen() {
     try {
       setView(await createDeletionRequest(key.current));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'The request was not recorded. Try again.');
+      setError(err instanceof ApiError ? err.message : t('delete.requestFailed'));
     } finally {
       setBusy(false);
     }
@@ -128,7 +128,7 @@ export default function DeleteAccountScreen() {
     try {
       setView(await cancelDeletionRequest());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'The cancellation was not recorded. Try again.');
+      setError(err instanceof ApiError ? err.message : t('delete.cancelFailed'));
     } finally {
       setBusy(false);
     }
@@ -248,11 +248,19 @@ export default function DeleteAccountScreen() {
         ) : null}
         {canConfirm && !confirming ? (
           <View style={styles.blocker}>
-            <Text style={styles.body}>
-              {t('delete.typePhrase', { phrase: CONFIRMATION })}
-            </Text>
+            <Text style={styles.body}>{t('delete.typePhraseBefore')}</Text>
+            <View style={styles.phraseBox}>
+              <Text
+                style={styles.requiredPhrase}
+                accessibilityLabel={CONFIRMATION}
+                selectable
+              >
+                {CONFIRMATION}
+              </Text>
+            </View>
+            <Text style={styles.body}>{t('delete.typePhraseAfter')}</Text>
             <TextInput
-              accessibilityLabel={t('delete.typeLabel', { phrase: CONFIRMATION })}
+              accessibilityLabel={t('delete.typeLabel')}
               autoCapitalize="none"
               autoCorrect={false}
               editable={!confirming}
@@ -282,7 +290,7 @@ export default function DeleteAccountScreen() {
           <View style={styles.blocker}>
             <Text style={styles.error}>{confirmResult.message}</Text>
             <Button
-              title={confirmResult.recovery === 'retry-same-key' ? 'Try again' : 'Refresh status'}
+              title={confirmResult.recovery === 'retry-same-key' ? t('delete.tryAgain') : t('delete.refreshStatus')}
               variant="secondary"
               onPress={() => {
                 if (confirmResult.recovery === 'retry-same-key') {
@@ -320,13 +328,23 @@ const styles = StyleSheet.create({
   blockerTitle: { ...typography.body, color: colors.text, fontWeight: '600' },
   error: { ...typography.body, color: colors.error },
   link: { ...typography.body, color: colors.primary },
+  phraseBox: { alignSelf: 'stretch', direction: 'ltr' },
+  requiredPhrase: {
+    ...typography.body,
+    color: colors.text,
+    fontWeight: '700',
+    writingDirection: 'ltr',
+    textAlign: 'left',
+  },
   input: {
     borderWidth: 1,
     borderColor: colors.textSecondary,
     borderRadius: 8,
+    ...typography.body,
     padding: spacing.sm,
     color: colors.text,
-    ...typography.body,
+    writingDirection: 'ltr',
+    textAlign: 'left',
   },
   note: { ...typography.caption, color: colors.textSecondary },
 });

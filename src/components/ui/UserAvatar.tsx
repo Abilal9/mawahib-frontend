@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
+import { t } from '../../i18n/runtime';
 import {
   defaultAvatarIconSize,
   hasCustomAvatar,
@@ -94,7 +95,7 @@ export default function UserAvatar({
     <View
       testID={testID}
       accessibilityRole="image"
-      accessibilityLabel="Default profile avatar"
+      accessibilityLabel={t('ui.defaultAvatar')}
       onLayout={onLayout}
       style={[
         containerStyle,

@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button';
 import { colors, spacing, typography } from '../../theme';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
+import { t } from '../../i18n/runtime';
 
 /** Unregistered orphan — kept for later empty-explore UX. */
 export default function ExploreEmptyScreen({
@@ -26,7 +27,7 @@ export default function ExploreEmptyScreen({
           Your explore feed is empty. Discover talented creatives and inspiring work from the Mawahib community.
         </Text>
         <Button
-          title="Explore Talents"
+          title={t('chat.exploreTalents')}
           onPress={() => navigation.navigate('MainTabs', { screen: 'SearchTab' })}
           fullWidth
           style={styles.cta}

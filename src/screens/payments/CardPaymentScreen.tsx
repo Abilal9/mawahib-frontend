@@ -24,6 +24,8 @@ import { usePayableEngagement } from '../../hooks/usePayableEngagement';
 import { useEngagementPayment } from '../../hooks/useEngagementPayment';
 import { returnToRequestAfterPayment } from '../../utils/paymentNavigation';
 import { PAYMENTS_MOCK_MODE } from '../../config/payments';
+import { t } from '../../i18n/runtime';
+import { paymentCopy } from '../../i18n/paymentCopy';
 import {
   CardFormErrors,
   cardFormHasErrors,
@@ -122,7 +124,7 @@ export default function CardPaymentScreen({
         >
           <Ionicons name={backIcon()} size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Card Payment</Text>
+        <Text style={styles.headerTitle}>{t('pay.cardTitle')}</Text>
         <View style={styles.backButton} />
       </View>
 
@@ -137,7 +139,7 @@ export default function CardPaymentScreen({
         >
           {payable.amount !== null ? (
             <View style={styles.amountCard}>
-              <Text style={styles.amountLabel}>Total to pay</Text>
+              <Text style={styles.amountLabel}>{t('pay.totalToPay')}</Text>
               <MoneyAmount
                 amount={payable.amount}
                 currency={payable.currency}
@@ -149,80 +151,83 @@ export default function CardPaymentScreen({
 
           {payable.blockedReason || payable.error ? (
             <Text style={styles.errorBanner}>
-              {payable.blockedReason ?? payable.error}
+              {paymentCopy(payable.blockedReason ?? payable.error)}
             </Text>
           ) : null}
           {payment.error ? (
-            <Text style={styles.errorBanner}>{payment.error}</Text>
+            <Text style={styles.errorBanner}>{paymentCopy(payment.error)}</Text>
           ) : null}
 
           <TextInput
-            label="Cardholder name"
-            placeholder="Name on card"
+            label={t('pay.cardholder')}
+            placeholder={t('pay.cardholderPlaceholder')}
             value={cardholder}
-            onChangeText={(t) => {
-              setCardholder(t);
-              revalidate({ cardholder: t, number, expiry, cvv });
+            onChangeText={(value) => {
+              setCardholder(value);
+              revalidate({ cardholder: value, number, expiry, cvv });
             }}
             autoCapitalize="words"
             autoCorrect={false}
             autoComplete="cc-name"
-            error={errors.cardholder ?? undefined}
+            error={errors.cardholder ? paymentCopy(errors.cardholder) : undefined}
             editable={!payment.paying}
           />
           <TextInput
-            label={`Card number${
+            label={`${t('pay.cardNumber')}${
               brand ? ` · ${brand === 'visa' ? 'Visa' : 'Mastercard'}` : ''
             }`}
             placeholder="1234 5678 9012 3456"
             value={number}
-            onChangeText={(t) => {
-              const formatted = formatCardNumber(t);
+            onChangeText={(value) => {
+              const formatted = formatCardNumber(value);
               setNumber(formatted);
               revalidate({ cardholder, number: formatted, expiry, cvv });
             }}
             keyboardType="number-pad"
             autoCorrect={false}
             autoComplete="cc-number"
+            style={styles.ltrField}
             maxLength={19}
-            error={errors.number ?? undefined}
+            error={errors.number ? paymentCopy(errors.number) : undefined}
             editable={!payment.paying}
           />
           <View style={styles.row}>
             <View style={styles.half}>
               <TextInput
-                label="Expiry"
-                placeholder="MM/YY"
+                label={t('pay.expiry')}
+                placeholder={t('pay.expiryPlaceholder')}
                 value={expiry}
-                onChangeText={(t) => {
-                  const formatted = formatExpiryInput(t);
+                onChangeText={(value) => {
+                  const formatted = formatExpiryInput(value);
                   setExpiry(formatted);
                   revalidate({ cardholder, number, expiry: formatted, cvv });
                 }}
                 keyboardType="number-pad"
                 autoCorrect={false}
                 autoComplete="cc-exp"
+                style={styles.ltrField}
                 maxLength={5}
-                error={errors.expiry ?? undefined}
+                error={errors.expiry ? paymentCopy(errors.expiry) : undefined}
                 editable={!payment.paying}
               />
             </View>
             <View style={styles.half}>
               <TextInput
-                label="CVV"
+                label={t('pay.cvv')}
                 placeholder="123"
                 value={cvv}
-                onChangeText={(t) => {
-                  const digits = cvvDigits(t);
+                onChangeText={(value) => {
+                  const digits = cvvDigits(value);
                   setCvv(digits);
                   revalidate({ cardholder, number, expiry, cvv: digits });
                 }}
                 keyboardType="number-pad"
                 secureTextEntry
+                style={styles.ltrField}
                 autoCorrect={false}
                 autoComplete="cc-csc"
                 maxLength={4}
-                error={errors.cvv ?? undefined}
+                error={errors.cvv ? paymentCopy(errors.cvv) : undefined}
                 editable={!payment.paying}
               />
             </View>
@@ -235,26 +240,19 @@ export default function CardPaymentScreen({
               color={colors.textSecondary}
             />
             <Text style={styles.privacyText}>
-              Card details are checked on your device and are never sent to or
-              stored by Mawahib.
-              {PAYMENTS_MOCK_MODE
-                ? ' Test payments only — no real money is charged.'
-                : ''}
+              {t('pay.privacy')}
+              {PAYMENTS_MOCK_MODE ? ` ${t('pay.mock')}` : ''}
             </Text>
           </View>
 
           {PAYMENTS_MOCK_MODE && typeof __DEV__ !== 'undefined' && __DEV__ ? (
-            <Text style={styles.devHint}>
-              Dev test cards: 4242 4242 4242 4242 (Visa ✓) · 5555 5555 5555 4444
-              (Mastercard ✓) · 4000 0000 0000 0002 (declined). Any future
-              expiry, any 3-digit CVV.
-            </Text>
+            <Text style={styles.devHint}>{t('pay.devCards')}</Text>
           ) : null}
         </ScrollView>
 
         <View style={styles.footer}>
           <Button
-            title="Pay"
+            title={t('pay.pay')}
             fullWidth
             loading={payment.paying}
             disabled={payment.paying || !payable.canPay}
@@ -263,7 +261,7 @@ export default function CardPaymentScreen({
         </View>
       </KeyboardAvoidingView>
 
-      <ActionBusyOverlay visible={payment.paying} message="Processing payment…" />
+      <ActionBusyOverlay visible={payment.paying} message={t('pay.processing')} />
     </ScreenContainer>
   );
 }
@@ -305,6 +303,7 @@ const styles = StyleSheet.create({
     color: colors.error,
     marginBottom: spacing.md,
   },
+  ltrField: { writingDirection: 'ltr', textAlign: 'left' },
   row: { flexDirection: 'row', gap: spacing.md },
   half: { flex: 1 },
   privacyRow: {

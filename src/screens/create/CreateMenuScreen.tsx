@@ -6,29 +6,31 @@ import { StatusBar } from 'expo-status-bar';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import { colors, spacing, radius, typography } from '../../theme';
 import { TabScreenProps } from '../../navigation/types';
+import { t } from '../../i18n/runtime';
+import type { MessageKey } from '../../i18n/messages';
 
 const MENU_ITEMS = [
   {
     id: 'post',
     icon: 'images-outline' as const,
-    label: 'Post',
-    subtitle: 'Share photos or videos',
+    labelKey: 'compose.post' as MessageKey,
+    subtitleKey: 'compose.postSubtitle' as MessageKey,
     color: colors.primary,
     screen: 'PostCreate' as const,
   },
   {
     id: 'story',
     icon: 'add-circle-outline' as const,
-    label: 'Story',
-    subtitle: 'Share a moment',
+    labelKey: 'compose.story' as MessageKey,
+    subtitleKey: 'compose.storySubtitle' as MessageKey,
     color: '#FF6B35',
     screen: 'PhotoCapture' as const,
   },
   {
     id: 'job',
     icon: 'briefcase-outline' as const,
-    label: 'Job',
-    subtitle: 'Post a job opening',
+    labelKey: 'compose.job' as MessageKey,
+    subtitleKey: 'compose.jobSubtitle' as MessageKey,
     color: '#2CB67D',
     screen: 'PostJob' as const,
   },
@@ -47,8 +49,8 @@ export default function CreateMenuScreen({ navigation }: TabScreenProps<'CreateT
     <ScreenContainer safeBottom={false}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <Text style={styles.title}>Create</Text>
-        <Text style={styles.subtitle}>What would you like to share?</Text>
+        <Text style={styles.title}>{t('compose.create')}</Text>
+        <Text style={styles.subtitle}>{t('compose.createSubtitle')}</Text>
       </View>
 
       {MENU_ITEMS.map((item) => (
@@ -62,8 +64,8 @@ export default function CreateMenuScreen({ navigation }: TabScreenProps<'CreateT
             <Ionicons name={item.icon} size={24} color={item.color} />
           </View>
           <View style={styles.menuText}>
-            <Text style={styles.menuLabel}>{item.label}</Text>
-            <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+            <Text style={styles.menuLabel}>{t(item.labelKey)}</Text>
+            <Text style={styles.menuSubtitle}>{t(item.subtitleKey)}</Text>
           </View>
           <Ionicons name={chevronForwardIcon()} size={20} color={colors.textSecondary} />
         </TouchableOpacity>

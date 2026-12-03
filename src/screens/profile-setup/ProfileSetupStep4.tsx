@@ -7,6 +7,7 @@ import { colors, spacing, radius, typography } from '../../theme';
 import { useMyProfile } from '../../context/ProfileContext';
 import { ProfileService } from '../../data/types';
 import { ProfileSetupStepProps } from './stepProps';
+import { t } from '../../i18n/runtime';
 import {
   moneyAmountDraftFromLabel,
   normalizeMoneyInputEditing,
@@ -90,27 +91,28 @@ export default function ProfileSetupStep4({
     <View style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <Text style={styles.stepLabel}>
-          Step {step} of {totalSteps}
+          {t('setup.step', { step, total: totalSteps })}
         </Text>
-        <Text style={styles.title}>Your Services</Text>
-        <Text style={styles.subtitle}>Add services you offer to clients</Text>
+        <Text style={styles.title}>{t('setup.services')}</Text>
+        <Text style={styles.subtitle}>{t('setup.servicesSubtitle')}</Text>
 
         {services.map((service, index) => (
           <View key={index} style={styles.serviceCard}>
-            <Text style={styles.serviceLabel}>Service {index + 1}</Text>
+            <Text style={styles.serviceLabel}>{t('setup.serviceN', { count: index + 1 })}</Text>
             <TextInput
-              placeholder="Service title"
+              placeholder={t('setup.serviceTitle')}
               value={service.title}
               onChangeText={(v) => updateService(index, 'title', v)}
               containerStyle={styles.inputNoMargin}
             />
             <TextInput
-              placeholder="Price"
+              placeholder={t('setup.price')}
               value={service.price}
               onChangeText={(v) =>
                 updateService(index, 'price', normalizeMoneyInputEditing(v))
               }
               keyboardType="decimal-pad"
+              style={styles.ltrField}
               containerStyle={styles.inputNoMargin}
             />
           </View>
@@ -118,17 +120,17 @@ export default function ProfileSetupStep4({
 
         <TouchableOpacity style={styles.addButton} onPress={addService} activeOpacity={0.8}>
           <Ionicons name="add-circle-outline" size={22} color={colors.primary} />
-          <Text style={styles.addButtonText}>Add Another Service</Text>
+          <Text style={styles.addButtonText}>{t('setup.addService')}</Text>
         </TouchableOpacity>
       </ScrollView>
 
       <View style={styles.footer}>
         {onBack ? (
-          <Button title="Back" variant="outline" onPress={onBack} style={styles.secondary} />
+          <Button title={t('setup.back')} variant="outline" onPress={onBack} style={styles.secondary} />
         ) : null}
-        <Button title="Continue" onPress={handleContinue} fullWidth />
-        <Button title="Save & exit" variant="ghost" onPress={handleSave} fullWidth style={styles.secondary} />
-        <Button title="Skip" variant="ghost" onPress={onNext} fullWidth />
+        <Button title={t('setup.continue')} onPress={handleContinue} fullWidth />
+        <Button title={t('setup.saveExit')} variant="ghost" onPress={handleSave} fullWidth style={styles.secondary} />
+        <Button title={t('setup.skip')} variant="ghost" onPress={onNext} fullWidth />
       </View>
     </View>
   );
@@ -150,6 +152,7 @@ const styles = StyleSheet.create({
   },
   serviceLabel: { ...typography.label, color: colors.textTertiary, marginBottom: spacing.md },
   inputNoMargin: { marginBottom: spacing.md },
+  ltrField: { writingDirection: 'ltr', textAlign: 'left' },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',

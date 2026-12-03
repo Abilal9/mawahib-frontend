@@ -1045,7 +1045,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
                   {peer.displayName}
                 </Text>
               ) : loading ? (
-                <LoadingSkeleton label="Loading conversation">
+                <LoadingSkeleton label={t('ui.loadingConversation')}>
                   <LoadingBlock width={120} height={14} />
                 </LoadingSkeleton>
               ) : (
@@ -1153,7 +1153,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
         keyboardVerticalOffset={0}
       >
         {loading && messages.length === 0 ? (
-          <LoadingSkeleton label="Loading messages" style={styles.messageSkeleton}>
+          <LoadingSkeleton label={t('ui.loadingMessages')} style={styles.messageSkeleton}>
             <LoadingBlock width="72%" height={54} style={styles.skeletonIncoming} />
             <LoadingBlock width="64%" height={42} style={styles.skeletonOutgoing} />
             <LoadingBlock width="78%" height={54} style={styles.skeletonIncoming} />
@@ -1448,8 +1448,8 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
       <ConfirmActionModal
         visible={deleteConfirmVisible}
         title={t('chat.deleteConversation')}
-        message="This removes the conversation from your inbox. The other person keeps their copy."
-        confirmLabel="Delete"
+        message={t('ui.deleteInbox')}
+        confirmLabel={t('ui.delete')}
         danger
         busy={managing}
         onCancel={() => setDeleteConfirmVisible(false)}

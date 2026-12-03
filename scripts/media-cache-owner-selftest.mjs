@@ -392,7 +392,8 @@ assert.ok(
 );
 
 const overlay = read('src/components/auth/AuthTransitionOverlay.tsx');
-assert.match(overlay, /Try again/);
+assert.match(overlay, /ui\.tryAgain/);
+assert.match(read('src/i18n/catalogs/compose.ts'), /Try again/);
 assert.doesNotMatch(overlay, /from '@react-navigation\/native'/);
 
 const processStart = read('src/lib/processStart.ts');

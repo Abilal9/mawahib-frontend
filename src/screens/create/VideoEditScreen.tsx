@@ -7,6 +7,15 @@ import ScreenContainer from '../../components/ui/ScreenContainer';
 import Button from '../../components/ui/Button';
 import { colors, spacing, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
+import { t } from '../../i18n/runtime';
+
+function videoToolLabel(id: string): string {
+  if (id === 'filter') return t('compose.filter');
+  if (id === 'music') return t('compose.music');
+  if (id === 'text') return t('compose.text');
+  if (id === 'speed') return t('compose.speed');
+  return t('compose.trim');
+}
 
 const TOOLS = [
   { id: 'trim', icon: 'cut-outline' as const, label: 'Trim' },
@@ -26,8 +35,8 @@ export default function VideoEditScreen({ navigation }: ScreenProps<'VideoEdit'>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name={backIcon()} size={24} color={colors.white} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Edit Video</Text>
-        <Button title="Next" size="sm" onPress={() => navigation.navigate('VideoTrim', {})} />
+        <Text style={styles.headerTitle}>{t('compose.editVideo')}</Text>
+        <Button title={t('compose.next')} size="sm" onPress={() => navigation.navigate('VideoTrim', {})} />
       </View>
 
       <View style={styles.preview}>
@@ -47,7 +56,7 @@ export default function VideoEditScreen({ navigation }: ScreenProps<'VideoEdit'>
             activeOpacity={0.8}
           >
             <Ionicons name={tool.icon} size={22} color={activeTool === tool.id ? colors.primary : colors.white} />
-            <Text style={[styles.toolLabel, activeTool === tool.id && styles.toolLabelActive]}>{tool.label}</Text>
+            <Text style={[styles.toolLabel, activeTool === tool.id && styles.toolLabelActive]}>{videoToolLabel(tool.id)}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>

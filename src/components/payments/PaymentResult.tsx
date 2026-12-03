@@ -5,6 +5,7 @@ import Button from '../ui/Button';
 import MoneyAmount from '../ui/MoneyAmount';
 import { colors, spacing, typography } from '../../theme';
 import type { ApiPayment } from '../../services/paymentsApi';
+import { t } from '../../i18n/runtime';
 
 /** Inline success state shown on the payment screens after a succeeded payment. */
 export default function PaymentResult({
@@ -19,7 +20,7 @@ export default function PaymentResult({
       <View style={styles.badge}>
         <Ionicons name="checkmark" size={40} color={colors.white} />
       </View>
-      <Text style={styles.title}>Payment successful</Text>
+      <Text style={styles.title}>{t('pay.success')}</Text>
       <MoneyAmount
         amount={Number(payment.amount)}
         currency={payment.currency}
@@ -27,12 +28,19 @@ export default function PaymentResult({
         textStyle={styles.amount}
       />
       <Text style={styles.body}>
-        The job is now in progress.
-        {payment.invoice
-          ? ` Invoice ${payment.invoice.invoiceNumber} is available on the request.`
-          : ' Your invoice will appear on the request shortly.'}
+        {t('pay.inProgress')}{' '}
+        {payment.invoice ? (
+          <>
+            {t('pay.invoiceLead')}{' '}
+            <Text style={styles.invoiceNumber}>{payment.invoice.invoiceNumber}</Text>
+            {' '}
+            {t('pay.invoiceTail')}
+          </>
+        ) : (
+          t('pay.invoiceSoon')
+        )}
       </Text>
-      <Button title="View request" fullWidth onPress={onDone} />
+      <Button title={t('pay.viewRequest')} fullWidth onPress={onDone} />
     </View>
   );
 }
@@ -56,6 +64,7 @@ const styles = StyleSheet.create({
   },
   title: { ...typography.h2, color: colors.text },
   amount: { ...typography.h2, color: colors.text, fontWeight: '700' },
+  invoiceNumber: { writingDirection: 'ltr' },
   body: {
     ...typography.bodySmall,
     color: colors.textSecondary,

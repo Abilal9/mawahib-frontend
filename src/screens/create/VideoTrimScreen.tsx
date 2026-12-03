@@ -7,6 +7,7 @@ import ScreenContainer from '../../components/ui/ScreenContainer';
 import Button from '../../components/ui/Button';
 import { colors, spacing, radius, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
+import { t } from '../../i18n/runtime';
 
 export default function VideoTrimScreen({ navigation }: ScreenProps<'VideoTrim'>) {
   const [startPos] = useState(0.1);
@@ -19,8 +20,8 @@ export default function VideoTrimScreen({ navigation }: ScreenProps<'VideoTrim'>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name={backIcon()} size={24} color={colors.white} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Trim Video</Text>
-        <Button title="Done" size="sm" onPress={() => navigation.navigate('PostCreate')} />
+        <Text style={styles.headerTitle}>{t('compose.trimVideo')}</Text>
+        <Button title={t('compose.done')} size="sm" onPress={() => navigation.navigate('PostCreate')} />
       </View>
 
       <View style={styles.preview}>
@@ -28,7 +29,7 @@ export default function VideoTrimScreen({ navigation }: ScreenProps<'VideoTrim'>
       </View>
 
       <View style={styles.trimSection}>
-        <Text style={styles.trimLabel}>Drag handles to trim</Text>
+        <Text style={styles.trimLabel}>{t('compose.dragHandles')}</Text>
         <View style={styles.timeline}>
           {Array.from({ length: 12 }).map((_, i) => (
             <View key={i} style={styles.thumbnail} />

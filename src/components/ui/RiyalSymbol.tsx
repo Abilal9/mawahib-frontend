@@ -2,6 +2,7 @@ import React from 'react';
 import { ImageStyle, StyleProp } from 'react-native';
 import { Image } from 'expo-image';
 import { colors } from '../../theme';
+import { t } from '../../i18n/runtime';
 
 /**
  * SAR-only glyph. Prefer CurrencyIcon when the display should follow profile location (SAR/AED).
@@ -28,7 +29,7 @@ export default function RiyalSymbol({
       style={[{ width, height: size }, style]}
       tintColor={color}
       contentFit="contain"
-      accessibilityLabel="Saudi Riyal"
+      accessibilityLabel={t('ui.riyal')}
     />
   );
 }

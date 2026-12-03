@@ -18,6 +18,7 @@ import {
 import { Image } from 'expo-image';
 import { toImageSource } from '../../utils/image';
 import { Ionicons } from '@expo/vector-icons';
+import { t } from '../../i18n/runtime';
 import { colors, spacing, radius, typography } from '../../theme';
 
 if (
@@ -313,7 +314,7 @@ export default function ReorderableMediaGrid({
               style={styles.dragHandle}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               accessibilityRole="button"
-              accessibilityLabel="Hold and drag to reorder"
+              accessibilityLabel={t('ui.reorder')}
             >
               <Ionicons name="reorder-three" size={16} color={colors.white} />
             </View>
