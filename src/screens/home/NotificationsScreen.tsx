@@ -18,6 +18,7 @@ import ConfirmActionModal from '../../components/ui/ConfirmActionModal';
 import SuccessConfirmationModal from '../../components/ui/SuccessConfirmationModal';
 import { notificationTabLabel } from '../../i18n/noticeCopy';
 import { t } from '../../i18n/runtime';
+import { formatUiDateTime } from '../../i18n/format';
 import { colors, spacing, radius, typography } from '../../theme';
 import {
   NOTIFICATION_TABS,
@@ -48,12 +49,12 @@ function formatTime(dateStr: string): string {
     date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth() &&
     date.getDate() === now.getDate();
-  const time = date.toLocaleTimeString('en-US', {
+  const time = formatUiDateTime(date, {
     hour: 'numeric',
     minute: '2-digit',
   });
-  if (sameDay) return `Today at ${time}`;
-  return date.toLocaleDateString('en-US', {
+  if (sameDay) return t('notice.todayAt', { time });
+  return formatUiDateTime(date, {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
