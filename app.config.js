@@ -40,12 +40,32 @@ function resolveApiBaseUrl() {
   return LOCAL_API_BASE_URL;
 }
 
+/**
+ * Local device builds set this to `0` so a Personal Team can sign the app.
+ * Unset everywhere else, including hosted and production builds, so remote
+ * notifications stay enabled. Never put this in a shared env file.
+ */
+function withoutRemoteNotifications(config) {
+  if (process.env.MAWAHIB_IOS_REMOTE_NOTIFICATIONS !== '0') {
+    return config;
+  }
+  return {
+    ...config,
+    plugins: (config.plugins || []).map((plugin) =>
+      plugin === 'expo-notifications'
+        ? ['expo-notifications', { enableRemoteNotifications: false }]
+        : plugin,
+    ),
+  };
+}
+
 /** @type {import('expo/config').ConfigContext} */
-module.exports = ({ config }) => ({
-  ...config,
-  extra: {
-    ...(config.extra || {}),
-    /** Canonical Nest API root including `/api/v1` (no trailing slash). */
-    apiBaseUrl: resolveApiBaseUrl(),
-  },
-});
+module.exports = ({ config }) =>
+  withoutRemoteNotifications({
+    ...config,
+    extra: {
+      ...(config.extra || {}),
+      /** Canonical Nest API root including `/api/v1` (no trailing slash). */
+      apiBaseUrl: resolveApiBaseUrl(),
+    },
+  });
