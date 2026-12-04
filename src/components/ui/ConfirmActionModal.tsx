@@ -59,7 +59,7 @@ export default function ConfirmActionModal({
       <Pressable style={styles.backdrop} onPress={dismiss}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <Text style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
+          {message ? <Text style={styles.message}>{message}</Text> : null}
           {commentPlaceholder ? (
             <TextInput
               placeholder={commentPlaceholder}

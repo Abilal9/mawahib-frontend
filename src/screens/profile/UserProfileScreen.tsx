@@ -30,6 +30,7 @@ import ProfileHeaderChrome, {
 import AboutTab from '../../components/profile/AboutTab';
 import ProfileVisitorActions from '../../components/profile/ProfileVisitorActions';
 import ContentReportSheet from '../../components/report/ContentReportSheet';
+import ConfirmActionModal from '../../components/ui/ConfirmActionModal';
 import ProfileFeedPost from '../../components/profile/ProfileFeedPost';
 import ServiceMediaMosaic from '../../components/explore/ServiceMediaMosaic';
 import { shareProfile } from '../../utils/shareProfile';
@@ -60,6 +61,8 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
   const [messageOpening, setMessageOpening] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [blockConfirmOpen, setBlockConfirmOpen] = useState(false);
+  const [blockBusy, setBlockBusy] = useState(false);
   const [tabsHeight, setTabsHeight] = useState(TABS_FALLBACK);
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -272,41 +275,72 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
           <View style={styles.actionsSheet}>
             <TouchableOpacity
               style={styles.actionsRow}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.share')}
+              onPress={() => {
+                setActionsOpen(false);
+                void shareProfile({ userId: user.id, userName: user.name });
+              }}
+            >
+              <Ionicons name="share-outline" size={22} color={colors.text} />
+              <Text style={styles.actionsText}>{t('common.share')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.actionsRow}
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.reportAccount')}
               onPress={() => {
                 setActionsOpen(false);
                 setReportOpen(true);
               }}
             >
+              <Ionicons name="flag-outline" size={22} color={colors.text} />
               <Text style={styles.actionsText}>{t('profile.reportAccount')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionsRow}
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.blockAccount')}
               onPress={() => {
                 setActionsOpen(false);
-                Alert.alert(t('profile.blockTitle'), t('profile.blockBody'), [
-                  { text: t('common.cancel'), style: 'cancel' },
-                  {
-                    text: t('profile.block'),
-                    style: 'destructive',
-                    onPress: () => {
-                      void blocksApi.block(user.id).then(
-                        () => navigation.goBack(),
-                        (e) =>
-                          Alert.alert(
-                            t('profile.couldNotBlock'),
-                            e instanceof Error ? e.message : t('profile.tryAgain'),
-                          ),
-                      );
-                    },
-                  },
-                ]);
+                setBlockConfirmOpen(true);
               }}
             >
-              <Text style={styles.actionsText}>{t('profile.blockAccount')}</Text>
+              <Ionicons name="ban-outline" size={22} color={colors.error} />
+              <Text style={styles.actionsTextDanger}>{t('profile.blockAccount')}</Text>
             </TouchableOpacity>
           </View>
         </Pressable>
       </Modal>
+      <ConfirmActionModal
+        visible={blockConfirmOpen}
+        title={t('profile.blockTitle')}
+        message=""
+        confirmLabel={t('profile.block')}
+        cancelLabel={t('common.cancel')}
+        danger
+        busy={blockBusy}
+        onCancel={() => {
+          if (blockBusy) return;
+          setBlockConfirmOpen(false);
+        }}
+        onConfirm={() => {
+          if (blockBusy) return;
+          setBlockBusy(true);
+          void blocksApi.block(user.id).then(
+            () => {
+              setBlockConfirmOpen(false);
+              navigation.goBack();
+            },
+            (e) => {
+              Alert.alert(
+                t('profile.couldNotBlock'),
+                e instanceof Error ? e.message : t('profile.tryAgain'),
+              );
+            },
+          ).finally(() => setBlockBusy(false));
+        }}
+      />
 
       <Animated.ScrollView
         style={styles.scroll}
@@ -940,10 +974,18 @@ const styles = StyleSheet.create({
   actionsSheet: {
     backgroundColor: colors.white,
     padding: spacing.screen,
+    paddingBottom: spacing.xxl,
     gap: spacing.sm,
     borderTopLeftRadius: radius.card,
     borderTopRightRadius: radius.card,
   },
-  actionsRow: { paddingVertical: spacing.md },
-  actionsText: { ...typography.body, color: colors.text },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 48,
+    paddingVertical: spacing.sm,
+  },
+  actionsText: { ...typography.body, color: colors.text, flex: 1 },
+  actionsTextDanger: { ...typography.body, color: colors.error, flex: 1 },
 });

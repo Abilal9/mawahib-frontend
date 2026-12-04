@@ -94,7 +94,7 @@ export const profileCatalog = {
     'profile.sharedConnections': 'Showing only connections you share.',
     'profile.reportAccount': 'Report account',
     'profile.blockAccount': 'Block account',
-    'profile.blockTitle': 'Block this account?',
+    'profile.blockTitle': 'Are you sure you want to block this person?',
     'profile.blockBody':
       'Blocking ends your social connection. The chat history stays, and sending stops.\n\nUnblocking does not reconnect you.\n\nExisting work stays available, including its work chat when that chat is already allowed.\n\nMawahib does not send a block notice. The other person may still notice the change.\n\nPeople who are signed out can still open public pages.',
     'profile.block': 'Block',
@@ -208,7 +208,7 @@ export const profileCatalog = {
     'profile.sharedConnections': 'تظهر فقط العلاقات المشتركة بينكما.',
     'profile.reportAccount': 'إبلاغ عن الحساب',
     'profile.blockAccount': 'حظر الحساب',
-    'profile.blockTitle': 'حظر هذا الحساب؟',
+    'profile.blockTitle': 'هل أنت متأكد أنك تريد حظر هذا الشخص؟',
     'profile.blockBody':
       'ينهي الحظر علاقتكما الاجتماعية. يبقى سجل المحادثة، ويتوقف الإرسال.\n\nإلغاء الحظر لا يعيد الاتصال.\n\nيبقى العمل الحالي متاحًا، بما في ذلك محادثة العمل عندما تكون مسموحة أصلًا.\n\nلا يرسل مواهب إشعارًا بالحظر. قد يلاحظ الطرف الآخر التغيير.\n\nيمكن لمن لم يسجّل الدخول فتح الصفحات العامة.',
     'profile.block': 'حظر',

@@ -281,6 +281,8 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
+  const [blockConfirmVisible, setBlockConfirmVisible] = useState(false);
+  const [blockBusy, setBlockBusy] = useState(false);
   const [olderCursor, setOlderCursor] = useState<string | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [hasNewBelow, setHasNewBelow] = useState(false);
@@ -769,26 +771,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
             {
               text: t('chat.blockAccount'),
               style: 'destructive' as const,
-              onPress: () => {
-                Alert.alert(t('profile.blockTitle'), t('profile.blockBody'), [
-                  { text: t('common.cancel'), style: 'cancel' },
-                  {
-                    text: t('profile.block'),
-                    style: 'destructive',
-                    onPress: () => {
-                      const stopSocialSending = conversation?.type === 'connection';
-                      void blocksApi.block(peer.id).then(() => {
-                        if (stopSocialSending) setSocialSendStopped(true);
-                      }).catch((e) => {
-                        Alert.alert(
-                          t('profile.couldNotBlock'),
-                          e instanceof Error ? e.message : t('profile.tryAgain'),
-                        );
-                      });
-                    },
-                  },
-                ]);
-              },
+              onPress: () => setBlockConfirmVisible(true),
             },
           ]
         : []),
@@ -1475,6 +1458,39 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
           </View>
         ) : null}
       </KeyboardAvoidingView>
+
+      <ConfirmActionModal
+        visible={blockConfirmVisible}
+        title={t('profile.blockTitle')}
+        message=""
+        confirmLabel={t('profile.block')}
+        cancelLabel={t('common.cancel')}
+        danger
+        busy={blockBusy}
+        onCancel={() => {
+          if (blockBusy) return;
+          setBlockConfirmVisible(false);
+        }}
+        onConfirm={() => {
+          if (blockBusy || !peer?.id) return;
+          const stopSocialSending = conversation?.type === 'connection';
+          const userId = peer.id;
+          setBlockBusy(true);
+          void blocksApi
+            .block(userId)
+            .then(() => {
+              if (stopSocialSending) setSocialSendStopped(true);
+              setBlockConfirmVisible(false);
+            })
+            .catch((e) => {
+              Alert.alert(
+                t('profile.couldNotBlock'),
+                e instanceof Error ? e.message : t('profile.tryAgain'),
+              );
+            })
+            .finally(() => setBlockBusy(false));
+        }}
+      />
 
       <ConfirmActionModal
         visible={deleteConfirmVisible}
