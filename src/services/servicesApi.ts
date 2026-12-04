@@ -27,6 +27,7 @@ export interface ApiServiceOffering {
     currency: string;
   }>;
   position: number;
+  unavailable?: boolean;
   createdAt: string;
   updatedAt: string;
   categoryId?: string | null;

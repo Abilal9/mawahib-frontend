@@ -137,6 +137,7 @@ export type RootStackParamList = {
   Reviews: { userId?: string } | undefined;
   Documentation: undefined;
   Settings: undefined;
+  BlockedAccounts: undefined;
   DeleteAccount: undefined;
   Premium: undefined;
   PostJob: { step?: number };

@@ -34,6 +34,7 @@ import {
   ReviewsScreen,
   DocumentationScreen,
   SettingsScreen,
+  BlockedAccountsScreen,
   DeleteAccountScreen,
   PremiumScreen,
   PostJobScreen,
@@ -187,6 +188,7 @@ export default function AuthenticatedNavigator({ userId }: { userId: string }) {
       <Stack.Screen name="Reviews" component={ReviewsScreen} />
       <Stack.Screen name="Documentation" component={DocumentationScreen} />
       <Stack.Screen name="Settings" component={SettingsScreen} />
+      <Stack.Screen name="BlockedAccounts" component={BlockedAccountsScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
       <Stack.Screen name="Premium" component={PremiumScreen} />
       <Stack.Screen name="PostJob" component={PostJobScreen} />

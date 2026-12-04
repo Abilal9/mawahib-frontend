@@ -132,6 +132,11 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
     { label: t('settings.username'), value: usernameLabel(apiUser?.username) },
     { label: t('settings.accountType'), value: accountTypeLabel(apiUser?.accountType) },
     {
+      label: t('settings.blockedAccounts'),
+      icon: 'ban-outline',
+      onPress: () => navigation.navigate('BlockedAccounts'),
+    },
+    {
       label: t('settings.deleteAccount'),
       icon: 'trash-outline',
       onPress: () => navigation.navigate('DeleteAccount'),

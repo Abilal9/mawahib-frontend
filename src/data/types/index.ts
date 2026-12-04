@@ -42,6 +42,8 @@ export interface User {
   };
   /** talent | business. Present on Explore profiles. */
   accountType?: string;
+  /** False keeps the name visible and does not open the profile. */
+  profileNavigable?: boolean;
 }
 
 export interface Post {
@@ -66,6 +68,8 @@ export interface Post {
   visibility?: string;
   /** Present when Mawahib hid this post and the viewer is its author. */
   hiddenByMawahib?: boolean;
+  /** Saved item kept without its description or media. */
+  unavailable?: boolean;
 }
 
 
@@ -80,6 +84,8 @@ export interface Comment {
   canDelete?: boolean;
   /** Present when Mawahib hid this comment and the viewer wrote it. */
   hiddenByMawahib?: boolean;
+  /** False keeps the name visible and does not open the profile. */
+  profileNavigable?: boolean;
 }
 
 export interface Story {
@@ -127,6 +133,7 @@ export interface Job {
   /** Poster verification, when the listing payload includes it. */
   companyVerified?: boolean;
   isSaved?: boolean;
+  unavailable?: boolean;
 }
 
 /** Alias for catalog Job — distinguishes from UserJob (in-app engagement) */
@@ -211,6 +218,7 @@ export interface Service {
   /** Explore filter chip */
   exploreTag?: string;
   isSaved?: boolean;
+  unavailable?: boolean;
 }
 
 /** Prefer CatalogService when clarifying vs ServiceOffering */

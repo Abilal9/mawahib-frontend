@@ -44,6 +44,7 @@ import { useSaved } from '../../context/SavedContext';
 import { useVisitorProfessionalProfile } from '../../hooks/useVisitorProfessionalProfile';
 import { useVisitorUser } from '../../hooks/useVisitorUser';
 import { postService } from '../../services/postService';
+import { blocksApi } from '../../services/blocksApi';
 import { displayProfileTitle } from '../../constants/profile';
 import { ScreenProps } from '../../navigation/types';
 
@@ -58,6 +59,7 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
   const [unconnectOpen, setUnconnectOpen] = useState(false);
   const [messageOpening, setMessageOpening] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [tabsHeight, setTabsHeight] = useState(TABS_FALLBACK);
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -244,7 +246,7 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
           shareProfile({ userId: user.id, userName: user.name })
         }
         secondaryRightIcon="ellipsis-horizontal"
-        onSecondaryRightPress={() => setReportOpen(true)}
+        onSecondaryRightPress={() => setActionsOpen(true)}
         coverUrl={user.coverImage}
       />
       {visitorUser.refreshing ? (
@@ -265,6 +267,46 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
         targetId={user.id}
         onClose={() => setReportOpen(false)}
       />
+      <Modal visible={actionsOpen} transparent animationType="fade" onRequestClose={() => setActionsOpen(false)}>
+        <Pressable style={styles.actionsBackdrop} onPress={() => setActionsOpen(false)}>
+          <View style={styles.actionsSheet}>
+            <TouchableOpacity
+              style={styles.actionsRow}
+              onPress={() => {
+                setActionsOpen(false);
+                setReportOpen(true);
+              }}
+            >
+              <Text style={styles.actionsText}>{t('profile.reportAccount')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.actionsRow}
+              onPress={() => {
+                setActionsOpen(false);
+                Alert.alert(t('profile.blockTitle'), t('profile.blockBody'), [
+                  { text: t('common.cancel'), style: 'cancel' },
+                  {
+                    text: t('profile.block'),
+                    style: 'destructive',
+                    onPress: () => {
+                      void blocksApi.block(user.id).then(
+                        () => navigation.goBack(),
+                        (e) =>
+                          Alert.alert(
+                            t('profile.couldNotBlock'),
+                            e instanceof Error ? e.message : t('profile.tryAgain'),
+                          ),
+                      );
+                    },
+                  },
+                ]);
+              }}
+            >
+              <Text style={styles.actionsText}>{t('profile.blockAccount')}</Text>
+            </TouchableOpacity>
+          </View>
+        </Pressable>
+      </Modal>
 
       <Animated.ScrollView
         style={styles.scroll}
@@ -890,4 +932,18 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: 15,
   },
+  actionsBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: colors.overlay,
+  },
+  actionsSheet: {
+    backgroundColor: colors.white,
+    padding: spacing.screen,
+    gap: spacing.sm,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
+  },
+  actionsRow: { paddingVertical: spacing.md },
+  actionsText: { ...typography.body, color: colors.text },
 });

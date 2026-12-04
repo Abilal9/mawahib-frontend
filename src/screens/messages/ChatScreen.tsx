@@ -36,6 +36,7 @@ import UserAvatar from '../../components/ui/UserAvatar';
 import { coerceByteSize, formatBytes } from '../../utils/formatBytes';
 import { colors, spacing, radius, typography } from '../../theme';
 import { t } from '../../i18n/runtime';
+import { blocksApi } from '../../services/blocksApi';
 import {
   CHAT_POLL_MS,
   MAX_MESSAGE_ATTACHMENTS,
@@ -251,6 +252,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
   const { userId, identityChanged, snapshot, isStale } =
     useIdentityGeneration(conversationId);
   const { refresh: refreshUnread } = useMessagingUnread();
+  const [socialSendStopped, setSocialSendStopped] = useState(false);
   const [conversation, setConversation] = useState<ApiConversation | null>(
     null,
   );
@@ -312,6 +314,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
     conversationRef.current = null;
     messagesRef.current = [];
     setConversation(null);
+    setSocialSendStopped(false);
     setMessages([]);
     setText('');
     setPendingAttachments([]);
@@ -646,7 +649,7 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
 
   const peer = conversation?.peer;
   const work = conversation?.workContext;
-  const writable = conversation?.writable ?? false;
+  const writable = (conversation?.writable ?? false) && !socialSendStopped;
   const viewerArchived =
     conversation?.viewerArchived === true ||
     Boolean(conversation?.viewerArchivedAt);
@@ -761,6 +764,34 @@ export default function ChatScreen({ route, navigation }: ScreenProps<'Chat'>) {
         text: viewerArchived ? t('chat.unarchive') : t('chat.archiveConversation'),
         onPress: () => void archiveOrUnarchive(),
       },
+      ...(peer?.id
+        ? [
+            {
+              text: t('chat.blockAccount'),
+              style: 'destructive' as const,
+              onPress: () => {
+                Alert.alert(t('profile.blockTitle'), t('profile.blockBody'), [
+                  { text: t('common.cancel'), style: 'cancel' },
+                  {
+                    text: t('profile.block'),
+                    style: 'destructive',
+                    onPress: () => {
+                      const stopSocialSending = conversation?.type === 'connection';
+                      void blocksApi.block(peer.id).then(() => {
+                        if (stopSocialSending) setSocialSendStopped(true);
+                      }).catch((e) => {
+                        Alert.alert(
+                          t('profile.couldNotBlock'),
+                          e instanceof Error ? e.message : t('profile.tryAgain'),
+                        );
+                      });
+                    },
+                  },
+                ]);
+              },
+            },
+          ]
+        : []),
       {
         text: t('chat.deleteConversation'),
         style: 'destructive',

@@ -493,7 +493,11 @@ export default function PostDetailScreen({
           {comments.map((c) => (
             <View key={c.id} style={styles.comment}>
               <TouchableOpacity
-                onPress={() => openUserProfile(navigation, c.userId, user.id)}
+                onPress={() => {
+                  if (c.profileNavigable === false) return;
+                  openUserProfile(navigation, c.userId, user.id);
+                }}
+                disabled={c.profileNavigable === false}
                 activeOpacity={0.8}
                 hitSlop={4}
               >
@@ -502,9 +506,11 @@ export default function PostDetailScreen({
               <View style={styles.commentBody}>
                 <View style={styles.commentHeader}>
                   <TouchableOpacity
-                    onPress={() =>
-                      openUserProfile(navigation, c.userId, user.id)
-                    }
+                    onPress={() => {
+                      if (c.profileNavigable === false) return;
+                      openUserProfile(navigation, c.userId, user.id);
+                    }}
+                    disabled={c.profileNavigable === false}
                     activeOpacity={0.8}
                     style={styles.commentUserWrap}
                   >

@@ -22,6 +22,7 @@ import { catalogService } from '../../services';
 import { serviceDetailRoute } from '../../domain/truthfulFacts';
 import { openUserProfile } from '../../utils/openUserProfile';
 import { Job, Post, Service } from '../../data/types';
+import { t } from '../../i18n/runtime';
 
 const TABS: { id: SavedCategory; label: string }[] = [
   { id: 'posts', label: 'Posts' },
@@ -121,6 +122,16 @@ export default function SavedScreen({ navigation }: ScreenProps<'Saved'>) {
           ) : undefined
         }
         renderItem={({ item }) => {
+          if ('unavailable' in item && item.unavailable) {
+            return (
+              <View style={styles.unavailable}>
+                <Text style={styles.unavailableText}>{t('profile.savedUnavailable')}</Text>
+                <TouchableOpacity onPress={() => void unsaveFromList(tab, item.id)}>
+                  <Text style={styles.retry}>{t('profile.removeSave')}</Text>
+                </TouchableOpacity>
+              </View>
+            );
+          }
           if (tab === 'posts') {
             const post = item as Post;
             return (
@@ -206,4 +217,10 @@ const styles = StyleSheet.create({
   empty: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xl },
   errorText: { ...typography.body, color: colors.textSecondary, textAlign: 'center' },
   retry: { ...typography.bodySmall, color: colors.primary, fontWeight: '600', marginTop: spacing.sm },
+  unavailable: {
+    paddingVertical: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
+  },
+  unavailableText: { ...typography.body, color: colors.textSecondary },
 });

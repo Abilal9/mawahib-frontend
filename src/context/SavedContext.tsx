@@ -68,7 +68,7 @@ function mapSavedService(row: SavedServiceItem): Service & { ownerUserId?: strin
   return {
     id: row.id,
     title: row.title,
-    description: row.description,
+    description: row.unavailable ? '' : row.description,
     price: typeof basic?.price === 'number' ? basic.price : null,
     currency: basic?.currency || row.currency,
     duration: basic?.delivery || '',
@@ -85,9 +85,10 @@ function mapSavedService(row: SavedServiceItem): Service & { ownerUserId?: strin
     },
     rating: row.reviewSummary?.average ?? 0,
     reviewCount: row.reviewSummary?.count ?? 0,
-    images: row.images,
+    images: row.unavailable ? [] : row.images,
     isSaved: true,
     ownerUserId: row.userId,
+    unavailable: row.unavailable === true,
   };
 }
 

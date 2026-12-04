@@ -129,7 +129,9 @@ export default function PostLikesModal({
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.row}
+                  disabled={item.profileNavigable === false}
                   onPress={() => {
+                    if (item.profileNavigable === false) return;
                     onClose();
                     onOpenProfile(item.id);
                   }}

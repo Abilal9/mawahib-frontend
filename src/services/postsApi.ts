@@ -20,6 +20,7 @@ export interface ApiFeedAuthor {
   isVerified: boolean;
   locationCity: string | null;
   locationCountry: string | null;
+  profileNavigable?: boolean;
 }
 
 export interface ApiFeedPost {
@@ -42,6 +43,7 @@ export interface ApiFeedPost {
   };
   createdAt: string;
   updatedAt: string;
+  unavailable?: boolean;
 }
 
 export interface ApiFeedPage {
@@ -91,6 +93,7 @@ export function mapFeedAuthor(a: ApiFeedAuthor): User {
     avatar: a.avatarUrl?.trim() || '',
     title: a.title || undefined,
     isVerified: a.isVerified,
+    profileNavigable: a.profileNavigable,
     location:
       [a.locationCity, a.locationCountry].filter(Boolean).join(', ') || undefined,
     followers: 0,
@@ -100,7 +103,9 @@ export function mapFeedAuthor(a: ApiFeedAuthor): User {
 }
 
 export function mapFeedPost(dto: ApiFeedPost): Post {
-  const images = [...dto.media]
+  const images = dto.unavailable
+    ? []
+    : [...dto.media]
     .sort((x, y) => x.position - y.position)
     .map((m) => m.url)
     .filter((u): u is string => Boolean(u));
@@ -121,6 +126,7 @@ export function mapFeedPost(dto: ApiFeedPost): Post {
     relationship: dto.relationship,
     visibility: dto.visibility,
     hiddenByMawahib: dto.moderation?.hiddenByMawahib === true,
+    unavailable: dto.unavailable === true,
   };
 }
 
@@ -134,6 +140,7 @@ export function mapApiComment(c: ApiComment): Comment {
     time: timeAgo(c.createdAt),
     canDelete: Boolean(c.canDelete),
     hiddenByMawahib: c.moderation?.hiddenByMawahib === true,
+    profileNavigable: c.author.profileNavigable !== false,
   };
 }
 

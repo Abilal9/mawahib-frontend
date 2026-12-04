@@ -79,6 +79,7 @@ export interface ApiJobListing {
   updatedAt: string;
   poster: ApiPoster;
   isSaved?: boolean;
+  unavailable?: boolean;
 }
 
 export interface ApiJobListingsPage {
@@ -352,6 +353,7 @@ export function mapApiListingToJob(api: ApiJobListing): JobListing {
     exploreTag: api.exploreTag ?? undefined,
     companyVerified: api.poster.isVerified,
     isSaved: api.isSaved,
+    unavailable: api.unavailable === true,
   };
 }
 
