@@ -1,6 +1,9 @@
 import { Share, Platform } from 'react-native';
 
-/** Prototype deep-link style URL for a user profile */
+/**
+ * Placeholder address until the sharing and universal-links milestone.
+ * The share sheet can include it, but the app does not open it as a profile.
+ */
 export function profileShareUrl(userId: string) {
   return `https://mawahib.app/u/${userId}`;
 }
