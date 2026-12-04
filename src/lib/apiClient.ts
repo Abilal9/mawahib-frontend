@@ -135,6 +135,22 @@ export async function apiRequest<T>(
  * Public Nest request for `/api/v1/public/*` Guest reads.
  * Never inspects the session or attaches Authorization.
  */
+/** Authorized image request that must not be stored as a reusable file URL. */
+export async function storyMediaSource(
+  storyId: string,
+  forceRefresh = false,
+): Promise<{ uri: string; headers: { Authorization: string } }> {
+  const runtime = requireRuntime();
+  if (runtime.isRecoveryActive()) throw new ApiError(401, 'Not authenticated');
+  const principal = runtime.capturePrincipal();
+  if (!principal) throw new ApiError(401, 'Not authenticated');
+  const token = await runtime.getAuthenticatedToken(principal, { forceRefresh });
+  return {
+    uri: `${appEnv.apiBaseUrl}/stories/${encodeURIComponent(storyId)}/media`,
+    headers: { Authorization: `Bearer ${token}` },
+  };
+}
+
 export async function publicRequest<T>(
   path: string,
   init: RequestInit = {},

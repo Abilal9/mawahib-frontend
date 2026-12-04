@@ -1,155 +1,217 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  I18nManager,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import ScreenContainer from '../../components/ui/ScreenContainer';
-import UserAvatar from '../../components/ui/UserAvatar';
-import { colors, spacing, radius, typography } from '../../theme';
-import { catalogService } from '../../services';
-import { useMyProfile } from '../../context/ProfileContext';
-import { openUserProfile } from '../../utils/openUserProfile';
+import ConfirmActionModal from '../../components/ui/ConfirmActionModal';
+import ContentReportSheet from '../../components/report/ContentReportSheet';
+import { colors, spacing, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
-
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+import { t } from '../../i18n/runtime';
+import { ApiError, storyMediaSource } from '../../lib/apiClient';
+import { storiesApi, type StoryItem } from '../../services/storiesApi';
 
 export default function StoryViewerScreen({ route, navigation }: ScreenProps<'StoryViewer'>) {
-  const story = catalogService.getStoryById(route.params.storyId);
-  const { user: me } = useMyProfile();
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [progress, setProgress] = useState(0);
+  const { authorId } = route.params;
+  const [items, setItems] = useState<StoryItem[]>([]);
+  const [index, setIndex] = useState(0);
+  const [source, setSource] = useState<{ uri: string; headers: { Authorization: string } } | null>(null);
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'unavailable' | 'error'>('loading');
+  const [confirm, setConfirm] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const skew = React.useRef(0);
+
+  const current = items[index];
+
+  const loadList = async () => {
+    setItems([]);
+    setIndex(0);
+    setSource(null);
+    setPhase('loading');
+    try {
+      const page = await storiesApi.author(authorId);
+      skew.current = Date.parse(page.serverNow) - Date.now();
+      if (page.items.length === 0) {
+        setItems([]);
+        setPhase('unavailable');
+        return;
+      }
+      setItems(page.items);
+      setIndex(0);
+      setPhase('ready');
+    } catch {
+      setPhase('error');
+    }
+  };
 
   useEffect(() => {
-    if (!story) return;
-    const duration = story.items[currentIndex]?.duration ?? 5000;
-    const interval = setInterval(() => {
-      setProgress((p) => {
-        if (p >= 1) {
-          if (currentIndex < story.items.length - 1) {
-            setCurrentIndex(currentIndex + 1);
-            return 0;
-          }
-          navigation.goBack();
-          return 1;
+    void loadList();
+  }, [authorId]);
+
+  useEffect(() => {
+    if (!current) return;
+    setSource(null);
+    setPhase('loading');
+    let cancelled = false;
+    const load = async (refresh: boolean) => {
+      try {
+        const next = await storyMediaSource(current.id, refresh);
+        if (!cancelled) {
+          setSource(next);
+          setPhase('ready');
         }
-        return p + 0.02;
-      });
-    }, duration / 50);
-    return () => clearInterval(interval);
-  }, [currentIndex, story, navigation]);
+      } catch (error) {
+        if (cancelled) return;
+        if (error instanceof ApiError && error.status === 401 && !refresh) {
+          await load(true);
+          return;
+        }
+        setPhase('unavailable');
+      }
+    };
+    void load(false);
+    return () => {
+      cancelled = true;
+    };
+  }, [current?.id]);
 
-  if (!story || story.items.length === 0) {
-    return (
-      <ScreenContainer>
-        <View style={styles.missingWrap}>
-          <Text style={styles.missingText}>
-            {!story ? 'Story not found' : 'No story items to show'}
-          </Text>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.missingBack}>
-            <Text style={styles.missingBackText}>Go back</Text>
-          </TouchableOpacity>
-        </View>
-      </ScreenContainer>
-    );
-  }
+  useEffect(() => {
+    if (!current) return;
+    const remaining = Date.parse(current.expiresAt) - (Date.now() + skew.current);
+    const timer = setTimeout(() => {
+      setItems((prev) => prev.filter((item) => item.id !== current.id));
+    }, Math.max(0, remaining));
+    return () => clearTimeout(timer);
+  }, [current?.id, current?.expiresAt]);
 
-  const currentItem = story.items[currentIndex];
-  if (!currentItem) {
-    return (
-      <ScreenContainer>
-        <View style={styles.missingWrap}>
-          <Text style={styles.missingText}>No story items to show</Text>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.missingBack}>
-            <Text style={styles.missingBackText}>Go back</Text>
-          </TouchableOpacity>
-        </View>
-      </ScreenContainer>
-    );
-  }
+  useEffect(() => {
+    if (phase === 'ready' && items.length === 0) setPhase('unavailable');
+    if (index >= items.length && items.length > 0) setIndex(items.length - 1);
+  }, [items.length, index, phase]);
+
+  const step = (direction: -1 | 1) => {
+    const delta = I18nManager.isRTL ? -direction : direction;
+    const next = index + delta;
+    if (next < 0 || next >= items.length) {
+      navigation.goBack();
+      return;
+    }
+    setSource(null);
+    setIndex(next);
+  };
+
+  const remove = async () => {
+    if (!current || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await storiesApi.remove(current.id);
+      setConfirm(false);
+      setItems((prev) => prev.filter((item) => item.id !== current.id));
+    } catch {
+      setDeleteError(t('story.deleteFailed'));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <ScreenContainer padded={false} backgroundColor="#000">
       <StatusBar style="light" />
-      <Image source={{ uri: currentItem.url }} style={styles.storyImage} contentFit="cover" />
-
-      <View style={styles.overlay}>
-        <View style={styles.progressBars}>
-          {story.items.map((_, i) => (
-            <View key={i} style={styles.progressBarBg}>
-              <View
-                style={[
-                  styles.progressBarFill,
-                  {
-                    width: i < currentIndex ? '100%' : i === currentIndex ? `${progress * 100}%` : '0%',
-                  },
-                ]}
-              />
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.userRow}>
-          <TouchableOpacity
-            style={styles.userIdentity}
-            onPress={() => openUserProfile(navigation, story.user.id, me.id)}
-            activeOpacity={0.85}
-          >
-            <UserAvatar
-              uri={story.user.avatar}
-              size={36}
-              style={styles.avatar}
-            />
-            <Text style={styles.userName}>{story.user.name}</Text>
-          </TouchableOpacity>
-          <Text style={styles.timeAgo}>2h ago</Text>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.closeButton}>
-            <Ionicons name="close" size={28} color={colors.white} />
-          </TouchableOpacity>
+      <View style={styles.top}>
+        <TouchableClose onPress={() => navigation.goBack()} />
+        {current?.staffHidden ? <Text style={styles.hidden}>{t('story.hidden')}</Text> : null}
+        <View style={styles.actions}>
+          {current?.canDelete ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t('story.delete')} onPress={() => { setDeleteError(null); setConfirm(true); }}>
+              <Ionicons name="trash-outline" size={24} color={colors.white} />
+            </Pressable>
+          ) : null}
+          {current?.canReport ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t('story.report')} onPress={() => setReportOpen(true)}>
+              <Ionicons name="flag-outline" size={24} color={colors.white} />
+            </Pressable>
+          ) : null}
         </View>
       </View>
-
-      <TouchableOpacity
-        style={styles.tapLeft}
-        onPress={() => currentIndex > 0 && setCurrentIndex(currentIndex - 1)}
+      <View style={styles.stage}>
+        {phase === 'loading' || (phase === 'ready' && !source) ? (
+          <ActivityIndicator color={colors.white} accessibilityLabel={t('story.loading')} />
+        ) : null}
+        {phase === 'ready' && source ? (
+          <Image
+            source={source}
+            style={styles.image}
+            contentFit="contain"
+            cachePolicy="none"
+            accessibilityIgnoresInvertColors
+            onError={() => setPhase('unavailable')}
+          />
+        ) : null}
+        {phase === 'unavailable' || phase === 'error' ? (
+          <Text style={styles.message}>{phase === 'error' ? t('story.loadFailed') : t('story.unavailable')}</Text>
+        ) : null}
+        {deleteError ? <Text style={styles.message}>{deleteError}</Text> : null}
+        <Pressable
+          style={styles.left}
+          accessibilityRole="button"
+          accessibilityLabel={t('story.previous')}
+          onPress={() => step(-1)}
+        />
+        <Pressable
+          style={styles.right}
+          accessibilityRole="button"
+          accessibilityLabel={t('story.next')}
+          onPress={() => step(1)}
+        />
+      </View>
+      <ConfirmActionModal
+        visible={confirm}
+        title={t('story.deleteTitle')}
+        message=""
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
+        danger
+        busy={deleting}
+        onCancel={() => { if (!deleting) setConfirm(false); }}
+        onConfirm={() => void remove()}
       />
-      <TouchableOpacity
-        style={styles.tapRight}
-        onPress={() => {
-          if (currentIndex < story.items.length - 1) setCurrentIndex(currentIndex + 1);
-          else navigation.goBack();
-        }}
+      <ContentReportSheet
+        visible={reportOpen}
+        title={t('story.report')}
+        targetType="story"
+        targetId={current?.id ?? null}
+        onClose={() => setReportOpen(false)}
       />
     </ScreenContainer>
   );
 }
 
+function TouchableClose({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t('compose.close')} onPress={onPress}>
+      <Ionicons name="close" size={28} color={colors.white} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  storyImage: { width: SCREEN_WIDTH, height: SCREEN_HEIGHT, position: 'absolute' },
-  overlay: { flex: 1, paddingTop: spacing.xl, zIndex: 2 },
-  progressBars: { flexDirection: 'row', gap: 4, paddingHorizontal: spacing.sm },
-  progressBarBg: { flex: 1, height: 3, backgroundColor: 'rgba(255,255,255,0.3)', borderRadius: 2, overflow: 'hidden' },
-  progressBarFill: { height: '100%', backgroundColor: colors.white, borderRadius: 2 },
-  userRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.screen, paddingTop: spacing.md, gap: spacing.sm },
-  userIdentity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  avatar: { width: 36, height: 36, borderRadius: 18 },
-  userName: { ...typography.label, color: colors.white },
-  timeAgo: { ...typography.caption, color: colors.white + '80' },
-  closeButton: { marginLeft: 'auto', zIndex: 3 },
-  tapLeft: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '30%', zIndex: 1 },
-  tapRight: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '70%', zIndex: 1 },
-  missingWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-    gap: spacing.lg,
-  },
-  missingText: { ...typography.body, color: colors.text, textAlign: 'center' },
-  missingBack: {
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: radius.button,
-    backgroundColor: colors.primary,
-  },
-  missingBackText: { ...typography.button, color: colors.white },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: spacing.lg },
+  actions: { flexDirection: 'row', gap: spacing.md },
+  hidden: { ...typography.caption, color: colors.white },
+  stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  image: { width: '100%', height: '100%' },
+  message: { ...typography.body, color: colors.white, textAlign: 'center', padding: spacing.lg },
+  left: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '35%' },
+  right: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '35%' },
 });

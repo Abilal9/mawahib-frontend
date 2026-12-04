@@ -199,6 +199,7 @@ export async function uploadLocalFile(input: {
     headers: {
       'Content-Type': mimeType,
       'x-upsert': 'false',
+      ...(purpose === 'story' ? { 'cache-control': 'private, max-age=0' } : {}),
     },
   });
 
@@ -213,15 +214,16 @@ export async function uploadLocalFile(input: {
   const completed = await mediaApi.completeUpload(session.mediaAssetId, {
     principal,
   });
-  if (!completed.url) {
+  if (!completed.url && purpose !== 'story') {
     throw new Error('Upload completed but no media URL was returned');
   }
   onProgress?.(1);
+  const previewUri = completed.url ?? prepared.uri;
 
   return {
-    uri: completed.url,
+    uri: previewUri,
     mediaAssetId: completed.id,
-    remoteUrl: completed.url,
+    remoteUrl: completed.url ?? '',
   };
 }
 
@@ -316,6 +318,42 @@ export async function prepareImageForUpload(
     mimeType,
     byteSize: await requireLocalFileByteSize(result.uri),
     fileName: renamedFile(input.fileName, plan.format),
+    width: result.width,
+    height: result.height,
+  };
+}
+
+const STORY_MAX_BYTES = 8 * 1024 * 1024;
+
+/** Always re-encode a story photo so HEIC/HEIF becomes a real JPEG, PNG, or WebP. */
+export async function prepareStoryUpload(input: LocalPickedFile): Promise<LocalPickedFile> {
+  const mime = input.mimeType.toLowerCase();
+  const format =
+    mime === 'image/png'
+      ? ImageManipulator.SaveFormat.PNG
+      : mime === 'image/webp'
+        ? ImageManipulator.SaveFormat.WEBP
+        : ImageManipulator.SaveFormat.JPEG;
+  const result = await ImageManipulator.manipulateAsync(
+    input.uri,
+    [{ resize: { width: 1600 } }],
+    { compress: UPLOAD_IMAGE_QUALITY, format },
+  );
+  const byteSize = await requireLocalFileByteSize(result.uri);
+  if (byteSize > STORY_MAX_BYTES) {
+    throw new Error('STORY_TOO_LARGE');
+  }
+  const out =
+    format === ImageManipulator.SaveFormat.PNG
+      ? 'png'
+      : format === ImageManipulator.SaveFormat.WEBP
+        ? 'webp'
+        : 'jpeg';
+  return {
+    uri: result.uri,
+    mimeType: out === 'png' ? 'image/png' : out === 'webp' ? 'image/webp' : 'image/jpeg',
+    byteSize,
+    fileName: renamedFile(input.fileName || 'story', out),
     width: result.width,
     height: result.height,
   };

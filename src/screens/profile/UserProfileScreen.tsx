@@ -46,6 +46,7 @@ import { useSaved } from '../../context/SavedContext';
 import { useVisitorProfessionalProfile } from '../../hooks/useVisitorProfessionalProfile';
 import { useVisitorUser } from '../../hooks/useVisitorUser';
 import { postService } from '../../services/postService';
+import { storiesApi } from '../../services/storiesApi';
 import { blocksApi } from '../../services/blocksApi';
 import { displayProfileTitle } from '../../constants/profile';
 import { ScreenProps } from '../../navigation/types';
@@ -85,12 +86,25 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
   const visitorUser = useVisitorUser(route.params.userId);
   const user = visitorUser.user;
   const [userPosts, setUserPosts] = useState<Post[]>([]);
+  const [storyRing, setStoryRing] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       visitorUser.refresh();
       void refreshIfStale(15_000);
     }, [visitorUser.refresh, refreshIfStale]),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const authorId = route.params.userId;
+      let cancelled = false;
+      void storiesApi.author(authorId).then(
+        (page) => { if (!cancelled) setStoryRing(page.items.length > 0); },
+        () => { if (!cancelled) setStoryRing(false); },
+      );
+      return () => { cancelled = true; };
+    }, [route.params.userId]),
   );
 
   const liveRelation = user?.id ? getRelation(user.id) : 'none';
@@ -391,6 +405,8 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
                 )
               : t('profile.connections')
           }
+          storyRing={storyRing}
+          onAvatarPress={storyRing ? () => navigation.navigate('StoryViewer', { authorId: user.id }) : undefined}
         >
           {relation === 'incoming' ? (
             <>

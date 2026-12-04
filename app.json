@@ -33,7 +33,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Mawahib to access your photos for portfolio, services, and avatar uploads."
+          "photosPermission": "Allow Mawahib to access your photos for portfolio, services, avatar, and story uploads.",
+          "cameraPermission": "Allow Mawahib to use the camera for photo stories."
         }
       ],
       "expo-web-browser",

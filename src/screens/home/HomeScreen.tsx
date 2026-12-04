@@ -21,6 +21,7 @@ import ScreenContainer from '../../components/ui/ScreenContainer';
 import AppHeader from '../../components/ui/AppHeader';
 import HomeSplashLoader from '../../components/ui/HomeSplashLoader';
 import HomePendingPlaceholder from '../../components/ui/HomePendingPlaceholder';
+import HomeStoriesRow from '../../components/stories/HomeStoriesRow';
 import {
   resolveHomeInitialLoader,
   resolveHomePaginationIndicator,
@@ -412,6 +413,7 @@ export default function HomeScreen({ navigation }: TabScreenProps<'HomeTab'>) {
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [storyTick, setStoryTick] = useState(0);
   const [likesPostId, setLikesPostId] = useState<string | null>(null);
   const [sectionsOwnerId, setSectionsOwnerId] = useState(me.id);
   if (sectionsOwnerId !== me.id) {
@@ -528,7 +530,10 @@ export default function HomeScreen({ navigation }: TabScreenProps<'HomeTab'>) {
         if (catalogResult.ok !== 'stale') setCatalogLoading(false);
       })(),
     ]);
-    if (homeOwnerIdRef.current === ownerId) setRefreshing(false);
+    if (homeOwnerIdRef.current === ownerId) {
+      setRefreshing(false);
+      setStoryTick((value) => value + 1);
+    }
   };
 
   const retryCatalog = () => {
@@ -712,6 +717,7 @@ export default function HomeScreen({ navigation }: TabScreenProps<'HomeTab'>) {
         }}
         scrollEventThrottle={400}
       >
+        <HomeStoriesRow refreshKey={storyTick} />
         {showInitialLoader ? <HomeSplashLoader fill /> : null}
 
         {feedAppearance === 'placeholder' ? <HomePendingPlaceholder /> : null}

@@ -3,6 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Pressable,
   StyleSheet,
   Animated,
 } from 'react-native';
@@ -40,6 +41,8 @@ interface ProfileCollapsingHeaderProps {
   onReviewsPress?: () => void;
   onConnectionsPress?: () => void;
   connectionsLabel?: string;
+  storyRing?: boolean;
+  onAvatarPress?: () => void;
 }
 
 export default function ProfileCollapsingHeader({
@@ -49,6 +52,8 @@ export default function ProfileCollapsingHeader({
   onReviewsPress,
   onConnectionsPress,
   connectionsLabel,
+  storyRing,
+  onAvatarPress,
 }: ProfileCollapsingHeaderProps) {
   const overall = overallAggregate(user);
   const showRating = hasRealReviews(user);
@@ -151,10 +156,19 @@ export default function ProfileCollapsingHeader({
             height: avatarSize,
             borderRadius: avatarRadius,
             borderWidth: avatarBorder,
+            borderColor: storyRing ? colors.primary : colors.white,
           },
         ]}
       >
-        <UserAvatar uri={user.avatar} fill style={styles.avatarImage} />
+        <Pressable
+          disabled={!onAvatarPress}
+          onPress={onAvatarPress}
+          accessibilityRole={onAvatarPress ? 'button' : undefined}
+          accessibilityLabel={onAvatarPress ? t('story.row') : undefined}
+          style={styles.avatarPress}
+        >
+          <UserAvatar uri={user.avatar} fill style={styles.avatarImage} />
+        </Pressable>
       </Animated.View>
 
       <Animated.View
@@ -257,6 +271,7 @@ const styles = StyleSheet.create({
     zIndex: 3,
     backgroundColor: colors.borderLight,
   },
+  avatarPress: { flex: 1 },
   avatarImage: {
     width: '100%',
     height: '100%',

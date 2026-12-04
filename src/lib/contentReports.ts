@@ -38,6 +38,7 @@ export type ContentReportTarget =
   | 'engagement_review'
   | 'job_listing'
   | 'service_offering'
+  | 'story'
 
 export function reportCanSend(reason: ReportReasonId | null, details: string): boolean {
   const text = details.trim()
@@ -107,7 +108,9 @@ export function reportResultMessage(
                 ? 'report.job'
                 : target === 'service_offering'
                   ? 'report.service'
-                  : 'report.request',
+                  : target === 'story'
+                    ? 'report.story'
+                    : 'report.request',
     )
     return { title: t('shell.notSent'), message: t('shell.ownReport', { subject }), confirmed: false }
   }

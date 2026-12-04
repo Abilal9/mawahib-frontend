@@ -38,6 +38,7 @@ import { accessTokenSubject } from '../../lib/apiClient';
 import { useSaved } from '../../context/SavedContext';
 import { useConnections } from '../../context/ConnectionsContext';
 import { postService } from '../../services/postService';
+import { storiesApi } from '../../services/storiesApi';
 import {
   Post,
   ProfileTab,
@@ -61,6 +62,7 @@ export default function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   const saved = useSaved();
   const { connectedUsers } = useConnections();
   const [userPosts, setUserPosts] = useState<Post[]>([]);
+  const [storyRing, setStoryRing] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -81,6 +83,17 @@ export default function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
         cancelled = true;
       };
     }, [user.id, accessToken, refreshMe]),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      void storiesApi.author(user.id).then(
+        (page) => { if (!cancelled) setStoryRing(page.items.length > 0); },
+        () => { if (!cancelled) setStoryRing(false); },
+      );
+      return () => { cancelled = true; };
+    }, [user.id]),
   );
 
   const aboutCompletion = useMemo(
@@ -151,6 +164,8 @@ export default function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
             connectedUsers.length === 1 ? 'profile.connectionOne' : 'profile.connectionOther',
             { count: connectedUsers.length },
           )}
+          storyRing={storyRing}
+          onAvatarPress={storyRing ? () => navigation.navigate('StoryViewer', { authorId: user.id }) : undefined}
         />
 
         <View onLayout={(e) => setTabsHeight(e.nativeEvent.layout.height)}>

@@ -1,7 +1,7 @@
 import { apiRequest, type AuthenticatedRequestPrincipal } from '../lib/apiClient';
 
 export type MediaPurpose = 'avatar' | 'portfolio' | 'service' | 'message' | 'post' | 'cover' | 'work_request'
-  | 'review';
+  | 'review' | 'story';
 
 export interface UploadSession {
   mediaAssetId: string;
