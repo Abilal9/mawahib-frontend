@@ -58,6 +58,7 @@ import {
 } from '../lib/productTree';
 import { authenticatedEntryDecision } from '../lib/authenticatedEntry';
 import { mainTabsGateLeaveAction } from '../lib/signedOutBranchEntry';
+import { createAuthenticatedStackRouter } from './authenticatedStackRouter';
 
 const Stack = createNativeStackNavigator<AuthenticatedStackParamList>();
 
@@ -71,7 +72,9 @@ function MainTabsGate() {
   } = useAuth();
   const navigation =
     useNavigation<NativeStackNavigationProp<AuthenticatedStackParamList>>();
-  const routeNames = useNavigationState((state) => state?.routeNames ?? []);
+  const committedRouteNames = useNavigationState(
+    (state) => state?.routeNames ?? [],
+  );
   const pendingRef = useRef(peekAuthenticatedEntry());
   const entryConsumedRef = useRef(false);
 
@@ -91,21 +94,32 @@ function MainTabsGate() {
   }, [authLoading, isSignedIn, apiUser, emailOk, recovery]);
 
   useEffect(() => {
-    if (!pendingRef.current) pendingRef.current = peekAuthenticatedEntry();
-    const decision = authenticatedEntryDecision({
-      pending: pendingRef.current,
-      routeNames,
-      consumed: entryConsumedRef.current,
-    });
-    if (decision.type === 'wait') return;
-    entryConsumedRef.current = true;
-    takeAuthenticatedEntry();
-    if (decision.type === 'done') return;
-    navigation.reset({
-      index: decision.index,
-      routes: decision.routes as never,
-    });
-  }, [navigation, routeNames]);
+    let active = true;
+    const applyEntry = () => {
+      if (!active || entryConsumedRef.current) return;
+      if (!pendingRef.current) pendingRef.current = peekAuthenticatedEntry();
+      const routeNames = navigation.getState()?.routeNames ?? [];
+      const decision = authenticatedEntryDecision({
+        pending: pendingRef.current,
+        routeNames,
+        consumed: false,
+      });
+      if (decision.type === 'wait') return;
+      entryConsumedRef.current = true;
+      takeAuthenticatedEntry();
+      if (decision.type === 'done') return;
+      navigation.reset({
+        index: decision.index,
+        routes: decision.routes as never,
+      });
+    };
+    applyEntry();
+    const unsubscribe = navigation.addListener('state', applyEntry);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [navigation, committedRouteNames]);
 
   if (
     authLoading ||
@@ -122,6 +136,7 @@ function MainTabsGate() {
 }
 
 export default function AuthenticatedNavigator({ userId }: { userId: string }) {
+  const stackRouter = useRef(createAuthenticatedStackRouter(userId)).current;
   const screenOptions = {
     headerShown: false,
     animation: 'slide_from_right' as const,
@@ -132,6 +147,7 @@ export default function AuthenticatedNavigator({ userId }: { userId: string }) {
     <Stack.Navigator
       key={`authenticated-${userId}`}
       initialRouteName="MainTabs"
+      UNSTABLE_router={stackRouter}
       screenOptions={screenOptions}
     >
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />

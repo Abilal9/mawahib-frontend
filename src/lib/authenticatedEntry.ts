@@ -10,8 +10,10 @@ export type AuthenticatedEntryDecision =
 
 /**
  * Open a saved authenticated entry only on the navigator that owns every
- * route. An early attempt waits and is retried when the route list changes.
- * The caller marks the entry consumed only after `done` or `reset`.
+ * route. `routeNames` must be the list on the state the reset will hit.
+ * A guest stack that already contains ServiceDetail still does not own
+ * MainTabs, so that reset has to wait. The caller consumes the entry only
+ * after `done` or `reset`.
  */
 export function authenticatedEntryDecision(input: {
   pending: AuthenticatedEntryRoute[] | null;
