@@ -152,5 +152,174 @@ assert.ok(applyEntry.indexOf("decision.type === 'wait'") < applyEntry.indexOf('t
 assert.match(navigator, /createAuthenticatedStackRouter\(userId\)/);
 assert.match(navigator, /UNSTABLE_router=\{stackRouter\}/);
 assert.equal(read('src/navigation/SignedOutNavigator.tsx').includes('authenticatedStackRouter'), false);
+assert.ok(applyEntry.indexOf("decision.type === 'done'") < applyEntry.indexOf('navigation.reset'));
+
+const productTree = read('src/lib/productTree.ts');
+const enterAuth = productTree.slice(
+  productTree.indexOf('export function enterAuthenticatedProduct'),
+  productTree.indexOf('export function leaveAuthenticatedProduct'),
+);
+assert.match(enterAuth, /const restored = consumeReturnIntentRoutes\(\)/);
+assert.match(
+  enterAuth,
+  /restored \?\? \(routes\.length > 0 \? routes : \[\{ name: 'MainTabs' \}\]\)/,
+);
+
+// In-process handoff only. This does not render a navigator, reload the
+// native host, or prove that a language restart keeps navigation history.
+// A signed-in restore is Home. That is the accepted result.
+function entryChosen(restored, routes) {
+  return restored ?? (routes.length > 0 ? routes : [{ name: 'MainTabs' }]);
+}
+
+function stackInitialized(state, routerType) {
+  return (
+    state != null &&
+    state.stale === false &&
+    (state.type === undefined || state.type === routerType)
+  );
+}
+
+const mem = new Map();
+globalThis.localStorage = {
+  getItem: (key) => (mem.has(key) ? mem.get(key) : null),
+  setItem: (key, value) => {
+    mem.set(key, String(value));
+  },
+  removeItem: (key) => {
+    mem.delete(key);
+  },
+};
+
+const {
+  stageReturnIntent,
+  persistStagedReturnIntent,
+  consumeReturnIntentRoutes,
+  resetReturnIntentForTests,
+} = await import('../src/lib/returnIntent.ts');
+const { resolvePostAuthDestination } = await import('../src/lib/postAuthGate.ts');
+
+const apiUser = {
+  id: userId,
+  email: 'person@example.com',
+  emailVerified: true,
+};
+
+resetReturnIntentForTests();
+mem.clear();
+const stagedService = stageReturnIntent({
+  route: 'ServiceDetail',
+  params: { serviceId },
+  action: 'request',
+});
+assert.equal(persistStagedReturnIntent(stagedService), true);
+const guestReturn = consumeReturnIntentRoutes();
+assert.deepEqual(guestReturn, returnRoutes);
+assert.deepEqual(entryChosen(guestReturn, [{ name: 'MainTabs' }]), returnRoutes);
+assert.equal(consumeReturnIntentRoutes(), null);
+
+const normalSignIn = resolvePostAuthDestination({
+  flow: 'signin',
+  apiUser,
+  session: null,
+});
+assert.deepEqual(normalSignIn, { name: 'MainTabs' });
+const normalEntry = entryChosen(null, [{ name: normalSignIn.name }]);
+assert.deepEqual(normalEntry, [{ name: 'MainTabs' }]);
+assert.equal(
+  authenticatedEntryDecision({
+    pending: normalEntry,
+    routeNames: authNames,
+    consumed: false,
+  }).type,
+  'done',
+);
+
+const profileRoutes = [{ name: 'MainTabs' }, { name: 'Profile' }];
+assert.match(
+  read('src/screens/auth/SignupSuccessScreen.tsx'),
+  /enterAuthenticatedProduct\(\[\s*\{ name: 'MainTabs' \},\s*\{ name: 'Profile' \},/,
+);
+assert.deepEqual(entryChosen(null, profileRoutes), profileRoutes);
+const profileFromHome = signedIn.getStateForAction(
+  initial,
+  { type: 'RESET', payload: { index: 1, routes: profileRoutes } },
+  { ...routerOptions, routeNames: authNames },
+);
+assert.equal(
+  signedIn.getRehydratedState(profileFromHome, {
+    ...routerOptions,
+    routeNames: authNames,
+  }).routes[1].name,
+  'Profile',
+);
+
+const userA = {
+  ...authRouter,
+  ...createAuthenticatedStackRouter('user-a')(authRouter),
+};
+const userAOpened = userA.getRehydratedState(
+  userA.getStateForAction(userA.getInitialState({
+    ...routerOptions,
+    routeNames: authNames,
+  }), resetAction, { ...routerOptions, routeNames: authNames }),
+  { ...routerOptions, routeNames: authNames },
+);
+assert.equal(userAOpened.stale, false);
+assert.equal(guestState.stale, false);
+assert.equal(stackInitialized(userAOpened, authenticatedStackType(userId)), false);
+assert.equal(stackInitialized(guestState, authenticatedStackType(userId)), false);
+const userBHome = signedIn.getInitialState({
+  ...routerOptions,
+  routeNames: authNames,
+});
+assert.deepEqual(
+  userBHome.routes.map((route) => route.name),
+  ['MainTabs'],
+);
+assert.equal(JSON.stringify(userBHome).includes(serviceId), false);
+
+const sessionRestore = resolvePostAuthDestination({
+  flow: 'restore',
+  apiUser,
+  session: null,
+});
+assert.deepEqual(sessionRestore, { name: 'MainTabs' });
+const restoredEntry = entryChosen(consumeReturnIntentRoutes(), [
+  { name: sessionRestore.name },
+]);
+assert.deepEqual(restoredEntry, [{ name: 'MainTabs' }]);
+assert.equal(
+  authenticatedEntryDecision({
+    pending: restoredEntry,
+    routeNames: userBHome.routeNames,
+    consumed: false,
+  }).type,
+  'done',
+);
+assert.equal(userBHome.routes[0].name, 'MainTabs');
+assert.equal(userBHome.routeNames.includes('ProfileSetup'), true);
+assert.notEqual(userBHome.routes[0].name, 'ProfileSetup');
+assert.equal(
+  resolvePostAuthDestination({
+    flow: 'verify',
+    apiUser,
+    session: null,
+  }).name,
+  'TurnOnNotifications',
+);
+
+const restart = read('src/i18n/restartApp.ts');
+assert.match(restart, /reloadAppAsync\('language change'\)/);
+assert.doesNotMatch(
+  restart,
+  /navigation\.reset|enterAuthenticatedProduct|leaveAuthenticatedProduct|invalidateReturnIntents/,
+);
+const splash = read('src/screens/onboarding/SplashScreen2.tsx');
+assert.match(splash, /flow: 'restore'/);
+assert.match(splash, /applyPostAuthDestination\(navigation, restored\)/);
+const postAuth = read('src/lib/postAuthNavigation.ts');
+assert.match(postAuth, /enterAuthenticatedProduct\(\[\{ name: 'MainTabs' \}\]\)/);
+assert.equal(read('App.tsx').includes('initialState'), false);
 
 console.log('authenticated-entry-reset-selftest ok');
