@@ -8,6 +8,7 @@ import {
   Dimensions,
   Animated,
   Modal,
+  Platform,
   Pressable,
   Alert,
 } from 'react-native';
@@ -63,6 +64,7 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
   const [actionsOpen, setActionsOpen] = useState(false);
   const [blockConfirmOpen, setBlockConfirmOpen] = useState(false);
   const [blockBusy, setBlockBusy] = useState(false);
+  const shareAfterMenu = useRef(false);
   const [tabsHeight, setTabsHeight] = useState(TABS_FALLBACK);
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -270,7 +272,17 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
         targetId={user.id}
         onClose={() => setReportOpen(false)}
       />
-      <Modal visible={actionsOpen} transparent animationType="fade" onRequestClose={() => setActionsOpen(false)}>
+      <Modal
+        visible={actionsOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActionsOpen(false)}
+        onDismiss={() => {
+          if (!shareAfterMenu.current) return;
+          shareAfterMenu.current = false;
+          void shareProfile({ userId: user.id, userName: user.name });
+        }}
+      >
         <Pressable style={styles.actionsBackdrop} onPress={() => setActionsOpen(false)}>
           <View style={styles.actionsSheet}>
             <TouchableOpacity
@@ -279,7 +291,13 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
               accessibilityLabel={t('common.share')}
               onPress={() => {
                 setActionsOpen(false);
-                void shareProfile({ userId: user.id, userName: user.name });
+                if (Platform.OS === 'ios') {
+                  shareAfterMenu.current = true;
+                  return;
+                }
+                setTimeout(() => {
+                  void shareProfile({ userId: user.id, userName: user.name });
+                }, 300);
               }}
             >
               <Ionicons name="share-outline" size={22} color={colors.text} />
