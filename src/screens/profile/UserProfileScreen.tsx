@@ -406,7 +406,11 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
               : t('profile.connections')
           }
           storyRing={storyRing}
-          onAvatarPress={storyRing ? () => navigation.navigate('StoryViewer', { authorId: user.id }) : undefined}
+          onAvatarPress={
+            storyRing
+              ? () => navigation.navigate('StoryViewer', { authorId: user.id, source: 'profile' })
+              : undefined
+          }
         >
           {relation === 'incoming' ? (
             <>

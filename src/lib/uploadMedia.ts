@@ -334,9 +334,18 @@ export async function prepareStoryUpload(input: LocalPickedFile): Promise<LocalP
       : mime === 'image/webp'
         ? ImageManipulator.SaveFormat.WEBP
         : ImageManipulator.SaveFormat.JPEG;
+  const width = input.width ?? 0;
+  const height = input.height ?? 0;
+  // Downscale only — never upscale a crop that already matches the publish frame.
+  const actions =
+    width > 1600
+      ? [{ resize: { width: 1600 } }]
+      : height > 2844
+        ? [{ resize: { height: 2844 } }]
+        : [];
   const result = await ImageManipulator.manipulateAsync(
     input.uri,
-    [{ resize: { width: 1600 } }],
+    actions,
     { compress: UPLOAD_IMAGE_QUALITY, format },
   );
   const byteSize = await requireLocalFileByteSize(result.uri);

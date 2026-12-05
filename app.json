@@ -37,6 +37,14 @@
           "cameraPermission": "Allow Mawahib to use the camera for photo stories."
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Mawahib to use the camera for photo stories.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
       "expo-web-browser",
       "expo-secure-store",
       "expo-notifications"

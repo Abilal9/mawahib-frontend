@@ -156,7 +156,13 @@ export type RootStackParamList = {
   ApplePay: { engagementId: string; requestId?: string };
   /** Card entry form. Card data is validated locally and never sent to the API. */
   CardPayment: { engagementId: string; requestId?: string };
-  StoryViewer: { authorId: string };
+  StoryViewer: {
+    authorId: string;
+    /** Home feed order for continuing to the next eligible author. */
+    authorIds?: string[];
+    /** Profile opens close after this author; Home continues the sequence. */
+    source?: 'home' | 'profile';
+  };
   FullPhotoPreview: { images: string[]; initialIndex?: number };
 };
 

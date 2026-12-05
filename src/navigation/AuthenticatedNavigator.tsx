@@ -167,7 +167,11 @@ export default function AuthenticatedNavigator({ userId }: { userId: string }) {
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="PostDetail" component={PostDetailScreen} />
       <Stack.Screen name="PostCreate" component={PostCreateScreen} />
-      <Stack.Screen name="PhotoCapture" component={PhotoCaptureScreen} />
+      <Stack.Screen
+        name="PhotoCapture"
+        component={PhotoCaptureScreen}
+        options={{ animation: 'fade', presentation: 'fullScreenModal', gestureEnabled: true }}
+      />
       <Stack.Screen name="PhotoEdit" component={PhotoEditScreen} />
       <Stack.Screen name="VideoEdit" component={VideoEditScreen} />
       <Stack.Screen name="VideoTrim" component={VideoTrimScreen} />

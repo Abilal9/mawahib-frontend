@@ -46,7 +46,13 @@ export default function HomeStoriesRow({ refreshKey }: { refreshKey: number }) {
             accessibilityRole="button"
             accessibilityLabel={item.isSelf ? t('story.yourStory') : item.user.displayName}
             style={styles.item}
-            onPress={() => navigation.navigate('StoryViewer', { authorId: item.user.id })}
+            onPress={() =>
+              navigation.navigate('StoryViewer', {
+                authorId: item.user.id,
+                authorIds: authors.map((author) => author.user.id),
+                source: 'home',
+              })
+            }
           >
             <View style={[styles.ring, item.hasHidden ? styles.hiddenRing : null]}>
               <UserAvatar uri={item.user.avatarUrl} size={56} />

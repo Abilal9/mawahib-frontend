@@ -165,7 +165,11 @@ export default function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
             { count: connectedUsers.length },
           )}
           storyRing={storyRing}
-          onAvatarPress={storyRing ? () => navigation.navigate('StoryViewer', { authorId: user.id }) : undefined}
+          onAvatarPress={
+            storyRing
+              ? () => navigation.navigate('StoryViewer', { authorId: user.id, source: 'profile' })
+              : undefined
+          }
         />
 
         <View onLayout={(e) => setTabsHeight(e.nativeEvent.layout.height)}>
