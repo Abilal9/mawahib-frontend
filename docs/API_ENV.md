@@ -90,16 +90,20 @@ This label is separate from Nest `NODE_ENV` and from provider project display na
 | Value | Behavior |
 |-------|----------|
 | unset / `staging` | Current shared hosted stack (and local Nest via scripts). |
-| `production` | Fail closed: requires non-localhost `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SUPABASE_URL`. |
+| `production` | Fail closed: requires non-localhost API + Supabase URL, refuses the known staging API host and product project ref, and rejects `EXPO_PUBLIC_*` names that look like server secrets. |
 
-`app.config.js` writes `extra.appEnv` and `extra.apiBaseUrl`. A production-labelled
-build that falls back to localhost is refused at config time.
+`app.config.js` writes `extra.appEnv` and `extra.apiBaseUrl`. Check with
+`npm run check:app-env`.
+
+`.env.production` still defaults the **shared staging** Railway URL for today’s
+release builds when `MAWAHIB_APP_ENV` is unset. That file is not a production
+stack by itself.
 
 The current iPhone X no-push Release keeps `MAWAHIB_APP_ENV` unset so it continues
 to use the shared staging Railway API without identity changes.
 
-Bundle-id / display-name splitting for side-by-side staging+production installs is
-still an owner decision and is not activated here.
+**Reserved production bundle id:** `com.mawahib.app` (display: Mawahib).  
+**Proposed staging bundle id (not applied):** `com.mawahib.app.staging` (display: Mawahib Staging).
 
 ## Staging later
 

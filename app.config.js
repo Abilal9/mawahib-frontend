@@ -8,9 +8,16 @@
  * Export a function so Expo passes the static app.json config in. Spreading
  * that config keeps plugins, icons, and the bundle id from app.json.
  */
+const {
+  STAGING_API_BASE_URL,
+  isLocalhostApi,
+  mentionsStagingApi,
+  mentionsStagingProduct,
+} = require('./scripts/known-staging.cjs');
+
 const LOCAL_API_BASE_URL = 'http://localhost:3000/api/v1';
-const RAILWAY_API_BASE_URL =
-  'https://mawahib-backend-production.up.railway.app/api/v1';
+/** Current shared hosted API — staging, despite the Railway service name. */
+const RAILWAY_API_BASE_URL = STAGING_API_BASE_URL;
 
 function normalizeApiBaseUrl(raw) {
   if (typeof raw !== 'string') {
@@ -20,14 +27,13 @@ function normalizeApiBaseUrl(raw) {
   return trimmed.length > 0 ? trimmed : LOCAL_API_BASE_URL;
 }
 
-function isLocalhostApi(url) {
-  return /^(https?:\/\/)?(localhost|127\.0\.0\.1)(:|\/|$)/i.test(url);
-}
-
 function resolveAppEnv() {
   const raw = (process.env.MAWAHIB_APP_ENV || '').trim().toLowerCase();
+  if (!raw) return 'staging';
   if (raw === 'production' || raw === 'staging') return raw;
-  return 'staging';
+  throw new Error(
+    `Unsupported MAWAHIB_APP_ENV="${process.env.MAWAHIB_APP_ENV}". Use staging, production, or leave unset.`,
+  );
 }
 
 function resolveApiBaseUrl() {
@@ -50,21 +56,50 @@ function resolveApiBaseUrl() {
   return LOCAL_API_BASE_URL;
 }
 
+function assertNoPublicServerSecrets() {
+  for (const key of Object.keys(process.env)) {
+    if (!key.startsWith('EXPO_PUBLIC_')) continue;
+    const upper = key.toUpperCase();
+    if (
+      upper.includes('SECRET') ||
+      upper.includes('SERVICE_ROLE') ||
+      upper.includes('DATABASE')
+    ) {
+      throw new Error(
+        `Refusing public bundle input ${key}: server secrets must not use EXPO_PUBLIC_*.`,
+      );
+    }
+  }
+}
+
 /**
  * Fail closed for explicitly labelled production builds only.
  * Current staging / iPhone X no-push builds leave MAWAHIB_APP_ENV unset.
+ * Rejecting known staging fingerprints is a safeguard, not full isolation.
  */
 function assertProductionPublicConfig(apiBaseUrl) {
+  assertNoPublicServerSecrets();
   if (resolveAppEnv() !== 'production') return;
   if (!process.env.EXPO_PUBLIC_API_URL || isLocalhostApi(apiBaseUrl)) {
     throw new Error(
       'MAWAHIB_APP_ENV=production requires a non-localhost EXPO_PUBLIC_API_URL.',
     );
   }
+  if (mentionsStagingApi(apiBaseUrl)) {
+    throw new Error(
+      'MAWAHIB_APP_ENV=production refuses the known staging API host. ' +
+        'Set EXPO_PUBLIC_API_URL to the production Railway service.',
+    );
+  }
   const supabaseUrl = (process.env.EXPO_PUBLIC_SUPABASE_URL || '').trim();
   if (!supabaseUrl || isLocalhostApi(supabaseUrl)) {
     throw new Error(
       'MAWAHIB_APP_ENV=production requires EXPO_PUBLIC_SUPABASE_URL for the production project.',
+    );
+  }
+  if (mentionsStagingProduct(supabaseUrl)) {
+    throw new Error(
+      'MAWAHIB_APP_ENV=production refuses the known staging product Supabase project.',
     );
   }
 }
