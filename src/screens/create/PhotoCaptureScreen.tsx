@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
-  LayoutChangeEvent,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -10,7 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, useCameraPermissions, type CameraType } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useIsFocused } from '@react-navigation/native';
@@ -31,7 +30,6 @@ import {
   type LocalPickedFile,
 } from '../../lib/uploadMedia';
 import { storiesApi } from '../../services/storiesApi';
-import { fitStoryFrame } from '../../lib/storyCrop';
 import type { StoryCropOffset } from '../../lib/storyCrop';
 
 type Draft = LocalPickedFile & {
@@ -53,18 +51,18 @@ export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCap
   const publishingLock = useRef(false);
   const allowLeave = useRef(false);
   const askedCamera = useRef(false);
+  const leavingAfterPublish = useRef(false);
 
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   const [phase, setPhase] = useState<'camera' | 'edit'>('camera');
+  const [facing, setFacing] = useState<CameraType>('back');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
-  const [stage, setStage] = useState({ w: 0, h: 0 });
 
   const cameraActive = phase === 'camera' && focused && appActive;
-  const frame = fitStoryFrame(stage.w, Math.max(0, stage.h - 120));
   const hasDraft = phase === 'edit' && Boolean(draft);
 
   useEffect(() => {
@@ -75,7 +73,9 @@ export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCap
   }, []);
 
   useEffect(() => {
-    navigation.setOptions({ gestureEnabled: !busy });
+    // Keep gestures disabled while publishing and during the dismiss that follows
+    // a successful publish so iOS does not leave a modal touch shield behind.
+    navigation.setOptions({ gestureEnabled: !busy && !leavingAfterPublish.current });
   }, [navigation, busy]);
 
   useEffect(() => {
@@ -90,7 +90,7 @@ export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCap
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', (event) => {
       if (allowLeave.current) return;
-      if (publishingLock.current || busy) {
+      if (publishingLock.current || busy || leavingAfterPublish.current) {
         event.preventDefault();
         return;
       }
@@ -103,6 +103,7 @@ export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCap
 
   const exit = useCallback(() => {
     allowLeave.current = true;
+    setDiscardOpen(false);
     navigation.goBack();
   }, [navigation]);
 
@@ -124,6 +125,8 @@ export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCap
     setCapturing(true);
     setError(null);
     try {
+      // CameraView.mirror drives front-camera orientation for preview and capture
+      // so the editor matches what will be published.
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.85,
         exif: false,
@@ -176,6 +179,7 @@ export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCap
     publishingLock.current = true;
     setBusy(true);
     setError(null);
+    setDiscardOpen(false);
     try {
       const rect = cropRectForFraming(draft.framing);
       const cropped = await ImageManipulator.manipulateAsync(
@@ -194,19 +198,23 @@ export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCap
       });
       const uploaded = await uploadLocalFile({ ...prepared, purpose: 'story' });
       await storiesApi.publish(uploaded.mediaAssetId, clientKey.current);
+      // Stay busy through dismiss: clearing busy mid-transition re-enables the
+      // modal gesture and can leave an app-wide invisible touch blocker.
+      leavingAfterPublish.current = true;
       allowLeave.current = true;
-      navigation.navigate('MainTabs', { screen: 'HomeTab' });
+      setDiscardOpen(false);
+      navigation.goBack();
     } catch (caught) {
       const code = caught instanceof Error ? caught.message : '';
       setError(code === 'STORY_TOO_LARGE' ? t('story.tooLarge') : t('story.publishFailed'));
-    } finally {
       publishingLock.current = false;
+      leavingAfterPublish.current = false;
       setBusy(false);
     }
   };
 
   const requestClose = () => {
-    if (busy || publishingLock.current) return;
+    if (busy || publishingLock.current || leavingAfterPublish.current) return;
     if (hasDraft) {
       setDiscardOpen(true);
       return;
@@ -219,120 +227,134 @@ export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCap
   return (
     <ScreenContainer padded={false} safeTop={false} backgroundColor="#000">
       <StatusBar style="light" />
-      <View style={[styles.top, { paddingTop: insets.top + spacing.sm }]}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={t('compose.close')}
-          onPress={requestClose}
-          disabled={busy}
-          hitSlop={12}
-          style={styles.iconHit}
-        >
-          <Ionicons name="close" size={28} color={colors.white} />
-        </TouchableOpacity>
-        <View style={styles.iconHit} />
-      </View>
-
       {phase === 'camera' ? (
-        <View
-          style={styles.stage}
-          onLayout={(event: LayoutChangeEvent) => {
-            const { width, height } = event.nativeEvent.layout;
-            setStage({ w: width, h: height });
-          }}
-        >
+        <View style={styles.fill}>
+          {permission?.granted && cameraActive ? (
+            <CameraView
+              ref={cameraRef}
+              style={StyleSheet.absoluteFill}
+              facing={facing}
+              mode="picture"
+              mirror={facing === 'front'}
+              active={cameraActive}
+            />
+          ) : (
+            <View style={[styles.fill, styles.denied]}>
+              <Text style={styles.deniedText}>
+                {cameraDenied ? t('story.cameraUnavailable') : t('story.cameraStarting')}
+              </Text>
+              {cameraDenied ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={t('story.retry')}
+                  onPress={() => {
+                    askedCamera.current = false;
+                    void requestPermission();
+                  }}
+                  style={styles.retryCamera}
+                >
+                  <Text style={styles.retryCameraLabel}>{t('story.retry')}</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          )}
+
           <View
-            style={[
-              styles.frame,
-              frame.width > 0
-                ? { width: frame.width, height: frame.height }
-                : styles.frameFallback,
-            ]}
+            pointerEvents="box-none"
+            style={[styles.topOverlay, { paddingTop: insets.top + spacing.sm }]}
           >
-            {permission?.granted && cameraActive ? (
-              <CameraView
-                ref={cameraRef}
-                style={StyleSheet.absoluteFill}
-                facing="back"
-                mode="picture"
-                active={cameraActive}
-              />
-            ) : (
-              <View style={styles.denied}>
-                <Text style={styles.deniedText}>
-                  {cameraDenied ? t('story.cameraUnavailable') : t('story.cameraStarting')}
-                </Text>
-                {cameraDenied ? (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={t('story.retry')}
-                    onPress={() => {
-                      askedCamera.current = false;
-                      void requestPermission();
-                    }}
-                    style={styles.retryCamera}
-                  >
-                    <Text style={styles.retryCameraLabel}>{t('story.retry')}</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            )}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t('compose.close')}
+              onPress={requestClose}
+              disabled={busy}
+              hitSlop={12}
+              style={styles.iconHit}
+            >
+              <Ionicons name="close" size={28} color={colors.white} />
+            </TouchableOpacity>
+          </View>
+
+          <View
+            pointerEvents="box-none"
+            style={[styles.bottomOverlay, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}
+          >
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            <View style={styles.bottomRow}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={t('story.flipCamera')}
+                style={styles.iconHit}
+                onPress={() => setFacing((prev) => (prev === 'back' ? 'front' : 'back'))}
+                disabled={busy || capturing || !permission?.granted}
+              >
+                <Ionicons name="camera-reverse-outline" size={28} color={colors.white} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={t('story.shutter')}
+                style={[styles.shutter, (capturing || !permission?.granted) && styles.shutterDisabled]}
+                onPress={() => void takePhoto()}
+                disabled={capturing || busy || !permission?.granted}
+              >
+                <View style={styles.shutterInner} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={t('story.library')}
+                style={styles.iconHit}
+                onPress={() => void pickGallery()}
+                disabled={busy || capturing}
+              >
+                <Ionicons name="images-outline" size={26} color={colors.white} />
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       ) : draft ? (
-        <StoryCropEditor
-          uri={draft.uri}
-          width={draft.width}
-          height={draft.height}
-          onFramingChange={onFramingChange}
-        />
+        <View style={styles.fill}>
+          <View style={[styles.topOverlay, { paddingTop: insets.top + spacing.sm }]}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t('compose.close')}
+              onPress={requestClose}
+              disabled={busy}
+              hitSlop={12}
+              style={styles.iconHit}
+            >
+              <Ionicons name="close" size={28} color={colors.white} />
+            </TouchableOpacity>
+          </View>
+          <StoryCropEditor
+            uri={draft.uri}
+            width={draft.width}
+            height={draft.height}
+            onFramingChange={onFramingChange}
+          />
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <View style={[styles.editBottom, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
+            {busy ? (
+              <ActivityIndicator color={colors.white} accessibilityLabel={t('story.publishing')} />
+            ) : (
+              <View style={styles.editBottomSpacer} />
+            )}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t('story.postStory')}
+              style={[styles.postBtn, (busy || !draft.framing) && styles.postDisabled]}
+              onPress={() => void publish()}
+              disabled={busy || !draft.framing}
+            >
+              <Text style={styles.postLabel}>
+                {busy ? t('story.publishing') : t('story.postStory')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       ) : null}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      {phase === 'camera' ? (
-        <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
-          <View style={styles.bottomSpacer} />
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={t('story.shutter')}
-            style={[styles.shutter, (capturing || !permission?.granted) && styles.shutterDisabled]}
-            onPress={() => void takePhoto()}
-            disabled={capturing || busy || !permission?.granted}
-          >
-            <View style={styles.shutterInner} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={t('story.library')}
-            style={styles.galleryBtn}
-            onPress={() => void pickGallery()}
-            disabled={busy || capturing}
-          >
-            <Ionicons name="images-outline" size={26} color={colors.white} />
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <View style={[styles.editBottom, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
-          {busy ? (
-            <ActivityIndicator color={colors.white} accessibilityLabel={t('story.publishing')} />
-          ) : (
-            <View style={styles.editBottomSpacer} />
-          )}
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={t('story.postStory')}
-            style={[styles.postBtn, (busy || !draft?.framing) && styles.postDisabled]}
-            onPress={() => void publish()}
-            disabled={busy || !draft?.framing}
-          >
-            <Text style={styles.postLabel}>{busy ? t('story.publishing') : t('story.postStory')}</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
       <ConfirmActionModal
-        visible={discardOpen && !busy}
+        visible={discardOpen && !busy && !leavingAfterPublish.current}
         title={t('story.discardTitle')}
         message=""
         confirmLabel={t('story.discard')}
@@ -350,14 +372,35 @@ export default function PhotoCaptureScreen({ navigation }: ScreenProps<'PhotoCap
 }
 
 const styles = StyleSheet.create({
-  top: {
+  fill: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  topOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.screen,
+    zIndex: 2,
+  },
+  bottomOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 2,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+  },
+  bottomRow: {
     direction: 'ltr',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.screen,
-    paddingBottom: spacing.sm,
-    zIndex: 2,
   },
   iconHit: {
     minWidth: 44,
@@ -365,23 +408,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stage: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  frame: {
-    overflow: 'hidden',
-    backgroundColor: '#111',
-    borderRadius: 4,
-  },
-  frameFallback: {
-    width: '100%',
-    aspectRatio: 9 / 16,
-    maxHeight: '100%',
-  },
   denied: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
@@ -406,15 +433,6 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontWeight: '600',
   },
-  bottom: {
-    direction: 'ltr',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-  },
-  bottomSpacer: { width: 44 },
   shutter: {
     width: 74,
     height: 74,
@@ -430,12 +448,6 @@ const styles = StyleSheet.create({
     height: 58,
     borderRadius: 29,
     backgroundColor: colors.white,
-  },
-  galleryBtn: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   editBottom: {
     direction: 'ltr',

@@ -170,7 +170,11 @@ export default function AuthenticatedNavigator({ userId }: { userId: string }) {
       <Stack.Screen
         name="PhotoCapture"
         component={PhotoCaptureScreen}
-        options={{ animation: 'fade', presentation: 'fullScreenModal', gestureEnabled: true }}
+        options={{
+          animation: 'slide_from_bottom',
+          presentation: 'fullScreenModal',
+          gestureEnabled: true,
+        }}
       />
       <Stack.Screen name="PhotoEdit" component={PhotoEditScreen} />
       <Stack.Screen name="VideoEdit" component={VideoEditScreen} />

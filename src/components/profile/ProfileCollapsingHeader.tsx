@@ -41,7 +41,7 @@ interface ProfileCollapsingHeaderProps {
   onReviewsPress?: () => void;
   onConnectionsPress?: () => void;
   connectionsLabel?: string;
-  storyRing?: boolean;
+  storyRing?: boolean | 'unviewed' | 'viewed';
   onAvatarPress?: () => void;
 }
 
@@ -156,7 +156,12 @@ export default function ProfileCollapsingHeader({
             height: avatarSize,
             borderRadius: avatarRadius,
             borderWidth: avatarBorder,
-            borderColor: storyRing ? colors.primary : colors.white,
+            borderColor:
+              storyRing === 'viewed'
+                ? colors.textSecondary
+                : storyRing
+                  ? colors.primary
+                  : colors.white,
           },
         ]}
       >
@@ -164,7 +169,15 @@ export default function ProfileCollapsingHeader({
           disabled={!onAvatarPress}
           onPress={onAvatarPress}
           accessibilityRole={onAvatarPress ? 'button' : undefined}
-          accessibilityLabel={onAvatarPress ? t('story.row') : undefined}
+          accessibilityLabel={
+            onAvatarPress
+              ? storyRing === 'viewed'
+                ? t('story.viewedAuthor', { name: user.name ?? '' })
+                : storyRing
+                  ? t('story.unviewedAuthor', { name: user.name ?? '' })
+                  : t('story.row')
+              : undefined
+          }
           style={styles.avatarPress}
         >
           <UserAvatar uri={user.avatar} fill style={styles.avatarImage} />

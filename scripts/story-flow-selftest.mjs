@@ -20,6 +20,7 @@ const {
   nextAuthorAfter,
   previousAuthorBefore,
   shouldPauseStoryPlayback,
+  shouldRecordStoryView,
   storyTapDirection,
 } = await import('../src/lib/storyPlayback.ts');
 
@@ -177,3 +178,26 @@ assert.equal(indexAfterStoryRemoval(0, 2), 0); // removed first; following fills
 assert.equal(indexAfterStoryRemoval(-1, 2), 'noop'); // already removed
 
 console.log('story-flow-selftest ok');
+
+const recordBase = {
+  storyId: 's1',
+  phase: 'ready',
+  imageReady: true,
+  hasMedia: true,
+  focused: true,
+  appActive: true,
+  canDelete: false,
+  viewedByMe: false,
+  seenUnavailable: false,
+};
+assert.equal(shouldRecordStoryView(recordBase), true);
+assert.equal(shouldRecordStoryView({ ...recordBase, phase: 'loading' }), false);
+assert.equal(shouldRecordStoryView({ ...recordBase, imageReady: false }), false);
+assert.equal(shouldRecordStoryView({ ...recordBase, hasMedia: false }), false);
+assert.equal(shouldRecordStoryView({ ...recordBase, focused: false }), false);
+assert.equal(shouldRecordStoryView({ ...recordBase, appActive: false }), false);
+assert.equal(shouldRecordStoryView({ ...recordBase, canDelete: true }), false);
+assert.equal(shouldRecordStoryView({ ...recordBase, viewedByMe: true }), false);
+assert.equal(shouldRecordStoryView({ ...recordBase, seenUnavailable: true }), false);
+
+console.log('story-flow-selftest: ok');

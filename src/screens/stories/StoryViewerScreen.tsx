@@ -10,15 +10,19 @@ import {
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import ConfirmActionModal from '../../components/ui/ConfirmActionModal';
 import ContentReportSheet from '../../components/report/ContentReportSheet';
+import UserAvatar from '../../components/ui/UserAvatar';
+import StoryViewersSheet from '../../components/stories/StoryViewersSheet';
 import { colors, spacing, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { t } from '../../i18n/runtime';
 import { ApiError, storyMediaSource } from '../../lib/apiClient';
 import { storiesApi, type StoryItem } from '../../services/storiesApi';
+import { storyViewRecorder } from '../../lib/storyViewRecorder';
 import {
   STORY_PLAY_MS,
   STORY_UNAVAILABLE_ADVANCE_MS,
@@ -34,6 +38,7 @@ type EntryIndex = 'first' | 'last';
 
 export default function StoryViewerScreen({ route, navigation }: ScreenProps<'StoryViewer'>) {
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
   const sourceMode = route.params.source ?? (route.params.authorIds?.length ? 'home' : 'profile');
   const authorIds = route.params.authorIds ?? [route.params.authorId];
 
@@ -53,6 +58,11 @@ export default function StoryViewerScreen({ route, navigation }: ScreenProps<'St
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   const [progress, setProgress] = useState(0);
+  const [authorCard, setAuthorCard] = useState<{
+    displayName: string;
+    avatarUrl: string | null;
+  } | null>(null);
+  const [viewersOpen, setViewersOpen] = useState(false);
 
   const skew = useRef(0);
   const pressStartedAt = useRef(0);
@@ -68,7 +78,7 @@ export default function StoryViewerScreen({ route, navigation }: ScreenProps<'St
   const authorIdRef = useRef(authorId);
 
   const current = items[index] ?? null;
-  const modalOpen = confirm || reportOpen || deleting;
+  const modalOpen = confirm || reportOpen || deleting || viewersOpen;
   const actionStoryStillPresent = Boolean(
     actionStoryId && items.some((item) => item.id === actionStoryId),
   );
@@ -108,6 +118,7 @@ export default function StoryViewerScreen({ route, navigation }: ScreenProps<'St
 
   const closeViewer = useCallback(() => {
     clearPlayTimers();
+    setViewersOpen(false);
     navigation.goBack();
   }, [clearPlayTimers, navigation]);
 
@@ -168,11 +179,19 @@ export default function StoryViewerScreen({ route, navigation }: ScreenProps<'St
     setDeleteError(null);
     setConfirm(false);
     setReportOpen(false);
+    setViewersOpen(false);
     setActionStoryId(null);
+    setAuthorCard(null);
     try {
       const page = await storiesApi.author(id);
       if (generation.current !== gen) return;
       skew.current = Date.parse(page.serverNow) - Date.now();
+      if (page.author) {
+        setAuthorCard({
+          displayName: page.author.displayName,
+          avatarUrl: page.author.avatarUrl,
+        });
+      }
       const live = page.items.filter((item) => {
         const remaining = Date.parse(item.expiresAt) - (Date.now() + skew.current);
         return remaining > 0 && !seenUnavailable.current.has(item.id);
@@ -334,6 +353,30 @@ export default function StoryViewerScreen({ route, navigation }: ScreenProps<'St
   });
 
   useEffect(() => {
+    if (!current) return;
+    storyViewRecorder.observe({
+      storyId: current.id,
+      phase,
+      imageReady,
+      hasMedia: Boolean(media),
+      focused,
+      appActive,
+      canDelete: Boolean(current.canDelete),
+      viewedByMe: current.viewedByMe === true,
+      seenUnavailable: seenUnavailable.current.has(current.id),
+    });
+  }, [
+    current?.id,
+    current?.canDelete,
+    current?.viewedByMe,
+    phase,
+    imageReady,
+    media,
+    focused,
+    appActive,
+  ]);
+
+  useEffect(() => {
     clearPlayTimers();
     if (paused || phase !== 'ready' || !imageReady || !media || !current) {
       if (playStartedAt.current != null) {
@@ -437,15 +480,29 @@ export default function StoryViewerScreen({ route, navigation }: ScreenProps<'St
       </View>
 
       <View style={styles.top}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('compose.close')}
-          onPress={closeViewer}
-          hitSlop={12}
-          style={styles.iconHit}
-        >
-          <Ionicons name="close" size={28} color={colors.white} />
-        </Pressable>
+        <View style={styles.topStart}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('compose.close')}
+            onPress={closeViewer}
+            hitSlop={12}
+            style={styles.iconHit}
+          >
+            <Ionicons name="close" size={28} color={colors.white} />
+          </Pressable>
+          {authorCard ? (
+            <View
+              style={styles.authorHeader}
+              accessibilityRole="header"
+              accessibilityLabel={t('story.authorHeader', { name: authorCard.displayName })}
+            >
+              <UserAvatar uri={authorCard.avatarUrl} size={32} />
+              <Text style={styles.authorName} numberOfLines={1}>
+                {authorCard.displayName}
+              </Text>
+            </View>
+          ) : null}
+        </View>
         {current?.staffHidden ? (
           <Text style={styles.hidden}>{t('story.hidden')}</Text>
         ) : (
@@ -549,6 +606,24 @@ export default function StoryViewerScreen({ route, navigation }: ScreenProps<'St
         </View>
       </View>
 
+      {current?.canDelete && typeof current.viewCount === 'number' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('story.viewCountButton', { count: current.viewCount })}
+          style={[styles.viewCountBtn, { bottom: Math.max(insets.bottom, spacing.lg) }]}
+          onPress={() => setViewersOpen(true)}
+        >
+          <Ionicons name="eye-outline" size={18} color={colors.white} />
+          <Text style={styles.viewCountLabel}>{current.viewCount}</Text>
+        </Pressable>
+      ) : null}
+
+      <StoryViewersSheet
+        visible={viewersOpen && Boolean(current?.canDelete)}
+        storyId={current?.canDelete ? current.id : null}
+        onClose={() => setViewersOpen(false)}
+      />
+
       <ConfirmActionModal
         visible={confirm && actionStoryStillPresent}
         title={t('story.deleteTitle')}
@@ -605,6 +680,47 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,
+    gap: spacing.sm,
+  },
+  topStart: {
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    minWidth: 0,
+    gap: spacing.xs,
+  },
+  authorHeader: {
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    minWidth: 0,
+    gap: spacing.xs,
+    paddingRight: spacing.sm,
+  },
+  authorName: {
+    ...typography.label,
+    color: colors.white,
+    flexShrink: 1,
+  },
+  viewCountBtn: {
+    position: 'absolute',
+    left: spacing.md,
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    zIndex: 3,
+  },
+  viewCountLabel: {
+    ...typography.label,
+    color: colors.white,
+    fontWeight: '700',
   },
   actions: {
     direction: 'ltr',

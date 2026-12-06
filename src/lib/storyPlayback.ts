@@ -1,5 +1,32 @@
 export const STORY_PLAY_MS = 5000;
 export const STORY_UNAVAILABLE_ADVANCE_MS = 900;
+/** Continuous on-screen time required before a view may be recorded. */
+export const STORY_VIEW_SETTLE_MS = 500;
+
+export type StoryViewRecordInput = {
+  storyId: string;
+  phase: 'loading' | 'ready' | 'unavailable' | 'error';
+  imageReady: boolean;
+  hasMedia: boolean;
+  focused: boolean;
+  appActive: boolean;
+  canDelete: boolean;
+  viewedByMe: boolean;
+  seenUnavailable: boolean;
+};
+
+export function shouldRecordStoryView(input: StoryViewRecordInput): boolean {
+  return (
+    input.phase === 'ready' &&
+    input.imageReady &&
+    input.hasMedia &&
+    input.focused &&
+    input.appActive &&
+    !input.canDelete &&
+    !input.viewedByMe &&
+    !input.seenUnavailable
+  );
+}
 
 export type StoryPlaybackSource = 'home' | 'profile';
 

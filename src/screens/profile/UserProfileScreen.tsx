@@ -86,7 +86,7 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
   const visitorUser = useVisitorUser(route.params.userId);
   const user = visitorUser.user;
   const [userPosts, setUserPosts] = useState<Post[]>([]);
-  const [storyRing, setStoryRing] = useState(false);
+  const [storyRing, setStoryRing] = useState<boolean | 'unviewed' | 'viewed'>(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -100,7 +100,15 @@ export default function UserProfileScreen({ route, navigation }: ScreenProps<'Us
       const authorId = route.params.userId;
       let cancelled = false;
       void storiesApi.author(authorId).then(
-        (page) => { if (!cancelled) setStoryRing(page.items.length > 0); },
+        (page) => {
+          if (cancelled) return;
+          if (page.items.length === 0) {
+            setStoryRing(false);
+            return;
+          }
+          const hasUnviewed = page.items.some((item) => item.viewedByMe !== true);
+          setStoryRing(hasUnviewed ? 'unviewed' : 'viewed');
+        },
         () => { if (!cancelled) setStoryRing(false); },
       );
       return () => { cancelled = true; };

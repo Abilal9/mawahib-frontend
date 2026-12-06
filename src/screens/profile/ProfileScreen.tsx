@@ -62,7 +62,7 @@ export default function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
   const saved = useSaved();
   const { connectedUsers } = useConnections();
   const [userPosts, setUserPosts] = useState<Post[]>([]);
-  const [storyRing, setStoryRing] = useState(false);
+  const [storyRing, setStoryRing] = useState<boolean | 'unviewed' | 'viewed'>(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -89,7 +89,11 @@ export default function ProfileScreen({ navigation }: ScreenProps<'Profile'>) {
     useCallback(() => {
       let cancelled = false;
       void storiesApi.author(user.id).then(
-        (page) => { if (!cancelled) setStoryRing(page.items.length > 0); },
+        (page) => {
+          if (cancelled) return;
+          // Own ring stays pink while stories exist; grey is reserved for viewed peers.
+          setStoryRing(page.items.length > 0 ? 'unviewed' : false);
+        },
         () => { if (!cancelled) setStoryRing(false); },
       );
       return () => { cancelled = true; };
