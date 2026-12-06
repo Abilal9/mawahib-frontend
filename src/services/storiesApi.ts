@@ -32,13 +32,16 @@ export type StoryViewerUser = {
 };
 
 export const storiesApi = {
-  feed() {
+  feed(cursor?: string | null) {
+    const query = cursor
+      ? `?limit=50&cursor=${encodeURIComponent(cursor)}`
+      : '?limit=50';
     return apiRequest<{
       serverNow: string;
       nextExpiryAt: string | null;
       authors: StoryAuthorCard[];
       nextCursor: string | null;
-    }>('/stories/feed?limit=50');
+    }>(`/stories/feed${query}`);
   },
 
   author(userId: string) {
