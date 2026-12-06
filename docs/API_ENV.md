@@ -81,6 +81,26 @@ npx expo start -c
 `.env.production` supplies Railway when `EXPO_PUBLIC_API_URL` is unset. Also set
 Supabase `EXPO_PUBLIC_*` via EAS secrets / CI. Never ship server secrets.
 
+
+
+## Logical app environment (`MAWAHIB_APP_ENV`)
+
+This label is separate from Nest `NODE_ENV` and from provider project display names.
+
+| Value | Behavior |
+|-------|----------|
+| unset / `staging` | Current shared hosted stack (and local Nest via scripts). |
+| `production` | Fail closed: requires non-localhost `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SUPABASE_URL`. |
+
+`app.config.js` writes `extra.appEnv` and `extra.apiBaseUrl`. A production-labelled
+build that falls back to localhost is refused at config time.
+
+The current iPhone X no-push Release keeps `MAWAHIB_APP_ENV` unset so it continues
+to use the shared staging Railway API without identity changes.
+
+Bundle-id / display-name splitting for side-by-side staging+production installs is
+still an owner decision and is not activated here.
+
 ## Staging later
 
 Add e.g. `start:staging` that sets `EXPO_PUBLIC_API_URL` to the staging Nest URL.

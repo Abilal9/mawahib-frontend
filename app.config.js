@@ -20,6 +20,16 @@ function normalizeApiBaseUrl(raw) {
   return trimmed.length > 0 ? trimmed : LOCAL_API_BASE_URL;
 }
 
+function isLocalhostApi(url) {
+  return /^(https?:\/\/)?(localhost|127\.0\.0\.1)(:|\/|$)/i.test(url);
+}
+
+function resolveAppEnv() {
+  const raw = (process.env.MAWAHIB_APP_ENV || '').trim().toLowerCase();
+  if (raw === 'production' || raw === 'staging') return raw;
+  return 'staging';
+}
+
 function resolveApiBaseUrl() {
   // 1) Explicit EXPO_PUBLIC_API_URL from npm scripts / CI / shell
   //    (@expo/env does not overwrite keys already set in process.env)
@@ -38,6 +48,25 @@ function resolveApiBaseUrl() {
 
   // 3) Default: local Nest (safe for `expo start` without a script)
   return LOCAL_API_BASE_URL;
+}
+
+/**
+ * Fail closed for explicitly labelled production builds only.
+ * Current staging / iPhone X no-push builds leave MAWAHIB_APP_ENV unset.
+ */
+function assertProductionPublicConfig(apiBaseUrl) {
+  if (resolveAppEnv() !== 'production') return;
+  if (!process.env.EXPO_PUBLIC_API_URL || isLocalhostApi(apiBaseUrl)) {
+    throw new Error(
+      'MAWAHIB_APP_ENV=production requires a non-localhost EXPO_PUBLIC_API_URL.',
+    );
+  }
+  const supabaseUrl = (process.env.EXPO_PUBLIC_SUPABASE_URL || '').trim();
+  if (!supabaseUrl || isLocalhostApi(supabaseUrl)) {
+    throw new Error(
+      'MAWAHIB_APP_ENV=production requires EXPO_PUBLIC_SUPABASE_URL for the production project.',
+    );
+  }
 }
 
 /**
@@ -60,12 +89,17 @@ function withoutRemoteNotifications(config) {
 }
 
 /** @type {import('expo/config').ConfigContext} */
-module.exports = ({ config }) =>
-  withoutRemoteNotifications({
+module.exports = ({ config }) => {
+  const apiBaseUrl = resolveApiBaseUrl();
+  assertProductionPublicConfig(apiBaseUrl);
+  return withoutRemoteNotifications({
     ...config,
     extra: {
       ...(config.extra || {}),
       /** Canonical Nest API root including `/api/v1` (no trailing slash). */
-      apiBaseUrl: resolveApiBaseUrl(),
+      apiBaseUrl,
+      /** Logical app environment. Unrelated to Nest NODE_ENV. */
+      appEnv: resolveAppEnv(),
     },
   });
+};
