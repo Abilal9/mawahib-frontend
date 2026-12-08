@@ -3,6 +3,7 @@ import { backIcon } from '../../i18n/direction';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import FormKeyboardAvoiding from '../../components/ui/FormKeyboardAvoiding';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import Button from '../../components/ui/Button';
 import TextInput from '../../components/ui/TextInput';
@@ -220,7 +221,12 @@ export default function PostJobScreen({ route, navigation }: ScreenProps<'PostJo
         <View style={[styles.progressFill, { width: `${(step / TOTAL_STEPS) * 100}%` }]} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <FormKeyboardAvoiding>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
         {step === 1 && (
           <>
             <Text style={styles.title}>{t('work.jobDetails')}</Text>
@@ -390,6 +396,7 @@ export default function PostJobScreen({ route, navigation }: ScreenProps<'PostJo
           }
         />
       </View>
+      </FormKeyboardAvoiding>
 
       <ConfirmActionModal
         visible={confirmPublish}

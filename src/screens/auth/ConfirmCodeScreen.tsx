@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import FormKeyboardAvoiding from '../../components/ui/FormKeyboardAvoiding';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import Button from '../../components/ui/Button';
 import { colors, spacing, typography } from '../../theme';
@@ -148,6 +149,7 @@ export default function ConfirmCodeScreen({
   return (
     <ScreenContainer>
       <StatusBar style="dark" />
+      <FormKeyboardAvoiding>
       <View style={styles.content}>
         <Text style={styles.title}>{t('auth.verifyTitle')}</Text>
         <Text style={styles.subtitle}>{t('auth.codeSentTo')}</Text>
@@ -217,6 +219,7 @@ export default function ConfirmCodeScreen({
           disabled={!isComplete || loading}
         />
       </View>
+      </FormKeyboardAvoiding>
     </ScreenContainer>
   );
 }

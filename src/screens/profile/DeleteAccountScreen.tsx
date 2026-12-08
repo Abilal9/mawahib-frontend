@@ -6,6 +6,7 @@ import * as Clipboard from 'expo-clipboard';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import FormKeyboardAvoiding from '../../components/ui/FormKeyboardAvoiding';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import Button from '../../components/ui/Button';
 import { colors, spacing, typography } from '../../theme';
@@ -198,7 +199,11 @@ export default function DeleteAccountScreen() {
         <Text style={styles.headerTitle}>{t('delete.title')}</Text>
         <View style={styles.backButton} />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <FormKeyboardAvoiding>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+      >
         <Text style={styles.body}>
           {closureReady ? t('delete.permanentIntro') : t('delete.requestIntro')}
         </Text>
@@ -307,6 +312,7 @@ export default function DeleteAccountScreen() {
         ) : null}
         {error && !confirmResult ? <Button title={t('delete.tryAgain')} variant="secondary" onPress={() => { setLoading(true); void load(); }} disabled={busy || confirming} /> : null}
       </ScrollView>
+      </FormKeyboardAvoiding>
     </ScreenContainer>
   );
 }

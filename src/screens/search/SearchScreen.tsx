@@ -536,6 +536,7 @@ export default function SearchScreen({ navigation, route }: TabScreenProps<'Sear
           }
           contentContainerStyle={[styles.content, { paddingBottom: listBottomInset }]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           onEndReachedThreshold={0.4}
           onEndReached={() => {
             if (

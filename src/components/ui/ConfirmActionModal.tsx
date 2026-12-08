@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Button from './Button';
+import FormKeyboardAvoiding from './FormKeyboardAvoiding';
 import { colors, spacing, typography } from '../../theme';
 
 export interface ConfirmActionModalProps {
@@ -56,41 +57,43 @@ export default function ConfirmActionModal({
       animationType="fade"
       onRequestClose={dismiss}
     >
-      <Pressable style={styles.backdrop} onPress={dismiss}>
-        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-          <Text style={styles.title}>{title}</Text>
-          {message ? <Text style={styles.message}>{message}</Text> : null}
-          {commentPlaceholder ? (
-            <TextInput
-              placeholder={commentPlaceholder}
-              placeholderTextColor={colors.textSecondary}
-              style={styles.input}
-              multiline
-              value={comment}
-              onChangeText={setComment}
-              editable={!busy}
-            />
-          ) : null}
-          <View style={styles.actions}>
-            <Button
-              title={cancelLabel}
-              variant="secondary"
-              style={styles.half}
-              disabled={busy}
-              onPress={onCancel}
-            />
-            <Button
-              title={confirmLabel}
-              style={danger ? { ...styles.half, ...styles.danger } : styles.half}
-              disabled={busy}
-              loading={busy}
-              onPress={() =>
-                onConfirm(commentPlaceholder ? comment.trim() || undefined : undefined)
-              }
-            />
-          </View>
+      <FormKeyboardAvoiding style={styles.backdrop}>
+        <Pressable style={styles.backdropFill} onPress={dismiss}>
+          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+            <Text style={styles.title}>{title}</Text>
+            {message ? <Text style={styles.message}>{message}</Text> : null}
+            {commentPlaceholder ? (
+              <TextInput
+                placeholder={commentPlaceholder}
+                placeholderTextColor={colors.textSecondary}
+                style={styles.input}
+                multiline
+                value={comment}
+                onChangeText={setComment}
+                editable={!busy}
+              />
+            ) : null}
+            <View style={styles.actions}>
+              <Button
+                title={cancelLabel}
+                variant="secondary"
+                style={styles.half}
+                disabled={busy}
+                onPress={onCancel}
+              />
+              <Button
+                title={confirmLabel}
+                style={danger ? { ...styles.half, ...styles.danger } : styles.half}
+                disabled={busy}
+                loading={busy}
+                onPress={() =>
+                  onConfirm(commentPlaceholder ? comment.trim() || undefined : undefined)
+                }
+              />
+            </View>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </FormKeyboardAvoiding>
     </Modal>
   );
 }
@@ -99,6 +102,10 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: colors.overlay,
+    justifyContent: 'flex-end',
+  },
+  backdropFill: {
+    flex: 1,
     justifyContent: 'flex-end',
   },
   sheet: {

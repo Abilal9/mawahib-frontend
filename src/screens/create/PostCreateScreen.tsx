@@ -13,6 +13,7 @@ import { Image } from 'expo-image';
 import { toImageSource } from '../../utils/image';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import FormKeyboardAvoiding from '../../components/ui/FormKeyboardAvoiding';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import Button from '../../components/ui/Button';
 import { colors, spacing, radius, typography } from '../../theme';
@@ -104,58 +105,63 @@ export default function PostCreateScreen({ navigation }: ScreenProps<'PostCreate
         />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <TextInput
-          style={styles.caption}
-          placeholder={t('compose.captionPlaceholder')}
-          placeholderTextColor={colors.textSecondary}
-          value={caption}
-          onChangeText={setCaption}
-          multiline
-          maxLength={2200}
-        />
+      <FormKeyboardAvoiding>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}
+        >
+          <TextInput
+            style={styles.caption}
+            placeholder={t('compose.captionPlaceholder')}
+            placeholderTextColor={colors.textSecondary}
+            value={caption}
+            onChangeText={setCaption}
+            multiline
+            maxLength={2200}
+          />
 
-        <View style={styles.mediaSection}>
-          <View style={styles.counterChip} pointerEvents="none">
-            <Text style={styles.counterText}>
-              {media.length}/{MAX_POST_IMAGES}
-            </Text>
-          </View>
-          <View style={styles.mediaGrid}>
-            {media.map((item) => (
-              <View key={item.mediaAssetId} style={styles.mediaSlot}>
-                <Image source={toImageSource(item.uri)} style={styles.mediaImage} contentFit="cover" />
+          <View style={styles.mediaSection}>
+            <View style={styles.counterChip} pointerEvents="none">
+              <Text style={styles.counterText}>
+                {media.length}/{MAX_POST_IMAGES}
+              </Text>
+            </View>
+            <View style={styles.mediaGrid}>
+              {media.map((item) => (
+                <View key={item.mediaAssetId} style={styles.mediaSlot}>
+                  <Image source={toImageSource(item.uri)} style={styles.mediaImage} contentFit="cover" />
+                  <TouchableOpacity
+                    accessibilityLabel={t('compose.removePhoto')}
+                    style={styles.removeMedia}
+                    onPress={() =>
+                      setMedia((prev) =>
+                        prev.filter((m) => m.mediaAssetId !== item.mediaAssetId),
+                      )
+                    }
+                  >
+                    <Ionicons name="close-circle" size={22} color={colors.white} />
+                  </TouchableOpacity>
+                </View>
+              ))}
+              {media.length < MAX_POST_IMAGES ? (
                 <TouchableOpacity
-                  accessibilityLabel={t('compose.removePhoto')}
-                  style={styles.removeMedia}
-                  onPress={() =>
-                    setMedia((prev) =>
-                      prev.filter((m) => m.mediaAssetId !== item.mediaAssetId),
-                    )
-                  }
+                  accessibilityLabel={t('compose.addPhoto')}
+                  style={styles.addMedia}
+                  onPress={() => void handleAddMedia()}
+                  activeOpacity={0.8}
+                  disabled={uploading}
                 >
-                  <Ionicons name="close-circle" size={22} color={colors.white} />
+                  {uploading ? (
+                    <ActivityIndicator color={colors.primary} />
+                  ) : (
+                    <Ionicons name="add" size={32} color={colors.primary} />
+                  )}
                 </TouchableOpacity>
-              </View>
-            ))}
-            {media.length < MAX_POST_IMAGES ? (
-              <TouchableOpacity
-                accessibilityLabel={t('compose.addPhoto')}
-                style={styles.addMedia}
-                onPress={() => void handleAddMedia()}
-                activeOpacity={0.8}
-                disabled={uploading}
-              >
-                {uploading ? (
-                  <ActivityIndicator color={colors.primary} />
-                ) : (
-                  <Ionicons name="add" size={32} color={colors.primary} />
-                )}
-              </TouchableOpacity>
-            ) : null}
+              ) : null}
+            </View>
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </FormKeyboardAvoiding>
     </ScreenContainer>
   );
 }

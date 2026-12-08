@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Button from '../ui/Button';
+import FormKeyboardAvoiding from '../ui/FormKeyboardAvoiding';
 import SuccessConfirmationModal from '../ui/SuccessConfirmationModal';
 import {
   REPORT_REASONS,
@@ -73,7 +74,8 @@ export default function ContentReportSheet({
   return (
     <>
       <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-        <Pressable style={styles.backdrop} onPress={close}>
+        <FormKeyboardAvoiding style={styles.backdrop}>
+        <Pressable style={styles.backdropFill} onPress={close}>
           <Pressable style={styles.sheet} onPress={(event) => event.stopPropagation()}>
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.description}>{t('shell.reportHelp')}</Text>
@@ -106,6 +108,7 @@ export default function ContentReportSheet({
             </View>
           </Pressable>
         </Pressable>
+        </FormKeyboardAvoiding>
       </Modal>
       <SuccessConfirmationModal
         visible={successOpen}
@@ -119,6 +122,7 @@ export default function ContentReportSheet({
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(14, 36, 58, 0.4)' },
+  backdropFill: { flex: 1, justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: spacing.screen },
   title: { ...typography.h3, color: colors.text, marginBottom: spacing.sm },
   description: { ...typography.bodySmall, color: colors.textSecondary, marginBottom: spacing.sm },

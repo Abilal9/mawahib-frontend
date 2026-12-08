@@ -22,6 +22,7 @@ import {
   type ReportReasonId,
 } from '../../lib/contentReports';
 import { StatusBar } from 'expo-status-bar';
+import FormKeyboardAvoiding from '../../components/ui/FormKeyboardAvoiding';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import Button from '../../components/ui/Button';
 import CalendarPicker from '../../components/ui/CalendarPicker';
@@ -1892,8 +1893,9 @@ export default function WorkRequestDetailScreen({
         animationType="slide"
         onRequestClose={() => setChangesOpen(false)}
       >
+        <FormKeyboardAvoiding style={styles.modalBackdrop}>
         <Pressable
-          style={styles.modalBackdrop}
+          style={styles.modalBackdropFill}
           onPress={() => setChangesOpen(false)}
         >
           <Pressable
@@ -2155,6 +2157,7 @@ export default function WorkRequestDetailScreen({
             </ScrollView>
           </Pressable>
         </Pressable>
+        </FormKeyboardAvoiding>
       </Modal>
 
       <Modal
@@ -2207,8 +2210,9 @@ export default function WorkRequestDetailScreen({
         animationType="slide"
         onRequestClose={closeReportSheet}
       >
+        <FormKeyboardAvoiding style={styles.modalBackdrop}>
         <Pressable
-          style={styles.modalBackdrop}
+          style={styles.modalBackdropFill}
           onPress={closeReportSheet}
         >
           <Pressable
@@ -2263,6 +2267,7 @@ export default function WorkRequestDetailScreen({
             </View>
           </Pressable>
         </Pressable>
+        </FormKeyboardAvoiding>
       </Modal>
 
       <Modal
@@ -2271,8 +2276,9 @@ export default function WorkRequestDetailScreen({
         animationType="slide"
         onRequestClose={() => setDeliveryNoteMode(null)}
       >
+        <FormKeyboardAvoiding style={styles.modalBackdrop}>
         <Pressable
-          style={styles.modalBackdrop}
+          style={styles.modalBackdropFill}
           onPress={() => setDeliveryNoteMode(null)}
         >
           <Pressable
@@ -2319,6 +2325,7 @@ export default function WorkRequestDetailScreen({
             </View>
           </Pressable>
         </Pressable>
+        </FormKeyboardAvoiding>
       </Modal>
 
       <ConfirmActionModal
@@ -2718,6 +2725,10 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: colors.overlay,
+    justifyContent: 'flex-end',
+  },
+  modalBackdropFill: {
+    flex: 1,
     justifyContent: 'flex-end',
   },
   modalSheet: {

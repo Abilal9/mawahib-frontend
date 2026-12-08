@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import FormKeyboardAvoiding from '../../components/ui/FormKeyboardAvoiding';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import ProfileSetupStep1 from './ProfileSetupStep1';
 import ProfileSetupStep2 from './ProfileSetupStep2';
@@ -45,13 +46,15 @@ export default function ProfileSetupScreen({ route, navigation }: ScreenProps<'P
       <View style={styles.progressBar}>
         <View style={[styles.progressFill, { width: `${(step / TOTAL_STEPS) * 100}%` }]} />
       </View>
-      <StepComponent
-        onNext={goNext}
-        onBack={step > 1 ? goBack : undefined}
-        onSave={exitToProfile}
-        step={step}
-        totalSteps={TOTAL_STEPS}
-      />
+      <FormKeyboardAvoiding>
+        <StepComponent
+          onNext={goNext}
+          onBack={step > 1 ? goBack : undefined}
+          onSave={exitToProfile}
+          step={step}
+          totalSteps={TOTAL_STEPS}
+        />
+      </FormKeyboardAvoiding>
     </ScreenContainer>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import FormKeyboardAvoiding from './FormKeyboardAvoiding';
 import { colors, spacing, radius, typography } from '../../theme';
 
 export type SelectOption = {
@@ -56,6 +57,7 @@ export default function SearchableSelectModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <FormKeyboardAvoiding style={styles.modalRoot}>
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <View style={styles.header}>
@@ -87,6 +89,7 @@ export default function SearchableSelectModal({
           data={filtered}
           keyExtractor={(item) => item.value}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           renderItem={({ item }) => {
             const selected = item.value === selectedValue;
             return (
@@ -116,13 +119,18 @@ export default function SearchableSelectModal({
           }
         />
       </View>
+      </FormKeyboardAvoiding>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
+  modalRoot: {
     flex: 1,
+    justifyContent: 'flex-end',
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.35)',
   },
   sheet: {

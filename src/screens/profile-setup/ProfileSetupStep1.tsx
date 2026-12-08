@@ -80,7 +80,11 @@ export default function ProfileSetupStep1({
 
   return (
     <View style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scroll}
+      >
         <Text style={styles.stepLabel}>
           {t('setup.step', { step, total: totalSteps })}
         </Text>

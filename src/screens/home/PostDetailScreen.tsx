@@ -32,6 +32,7 @@ import {
 } from '../../lib/contentReports';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from '@react-navigation/native';
+import FormKeyboardAvoiding from '../../components/ui/FormKeyboardAvoiding';
 import ScreenContainer from '../../components/ui/ScreenContainer';
 import UserAvatar from '../../components/ui/UserAvatar';
 import Button from '../../components/ui/Button';
@@ -359,7 +360,12 @@ export default function PostDetailScreen({
         </View>
       </View>
 
-      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false}>
+      <FormKeyboardAvoiding>
+      <ScrollView
+        ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <TouchableOpacity
           style={styles.authorRow}
           onPress={() => openUserProfile(navigation, post.author.id, user.id)}
@@ -563,6 +569,7 @@ export default function PostDetailScreen({
           </Text>
         </TouchableOpacity>
       </View>}
+      </FormKeyboardAvoiding>
 
       <Modal
         visible={menuOpen}
@@ -742,7 +749,8 @@ export default function PostDetailScreen({
         animationType="slide"
         onRequestClose={closeCommentReport}
       >
-        <Pressable style={styles.modalBackdropSheet} onPress={closeCommentReport}>
+        <FormKeyboardAvoiding style={styles.modalBackdropSheet}>
+        <Pressable style={styles.modalBackdropFill} onPress={closeCommentReport}>
           <Pressable
             style={styles.reportSheet}
             onPress={(e) => e.stopPropagation()}
@@ -790,6 +798,7 @@ export default function PostDetailScreen({
             </View>
           </Pressable>
         </Pressable>
+        </FormKeyboardAvoiding>
       </Modal>
 
       <ContentReportSheet
@@ -956,6 +965,10 @@ const styles = StyleSheet.create({
   modalBackdropSheet: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-end',
+  },
+  modalBackdropFill: {
+    flex: 1,
     justifyContent: 'flex-end',
   },
   modalCard: {
