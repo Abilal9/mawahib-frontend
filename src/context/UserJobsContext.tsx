@@ -80,19 +80,34 @@ interface UserJobsContextValue {
     payload: CreateDirectWorkRequestInput,
   ) => Promise<string>;
   createPostedJob: (payload: CreatePostedJobPayload) => Promise<string>;
-  acceptRequest: (id: string) => Promise<string | undefined>;
+  /** `expectedRevision` is the revision of the terms the user was shown. */
+  acceptRequest: (id: string, expectedRevision: number) => Promise<string | undefined>;
   requestChanges: (
     id: string,
+    expectedRevision: number,
     proposedTerms: ProposedTermsInput,
     comment?: string,
   ) => Promise<void>;
-  acceptChanges: (id: string) => Promise<string | undefined>;
-  declineChanges: (id: string, comment?: string) => Promise<void>;
+  acceptChanges: (id: string, expectedRevision: number) => Promise<string | undefined>;
+  declineChanges: (
+    id: string,
+    expectedRevision: number,
+    comment?: string,
+  ) => Promise<void>;
   /** Recipient Withdraw Change Request (overflow) while proposal is under review. */
-  cancelChanges: (id: string) => Promise<void>;
-  rejectRequest: (id: string, comment?: string) => Promise<void>;
+  cancelChanges: (id: string, expectedRevision: number) => Promise<void>;
+  /** Exits stay available without a displayed revision (e.g. from a notification). */
+  rejectRequest: (
+    id: string,
+    expectedRevision: number | undefined,
+    comment?: string,
+  ) => Promise<void>;
   /** Sender Cancel Request (withdraw API) while the negotiation is still open. */
-  withdrawRequest: (id: string, comment?: string) => Promise<void>;
+  withdrawRequest: (
+    id: string,
+    expectedRevision: number,
+    comment?: string,
+  ) => Promise<void>;
   markDelivered: (engagementId: string) => Promise<void>;
   markCompleted: (engagementId: string) => Promise<void>;
   markDisputed: (engagementId: string, note: string) => Promise<void>;
@@ -516,34 +531,39 @@ export function UserJobsProvider({ children }: { children: React.ReactNode }) {
         await refresh();
         return listing.id;
       },
-      acceptRequest: async (id) => {
-        const result = await workRequestApi.accept(id);
+      acceptRequest: async (id, expectedRevision) => {
+        const result = await workRequestApi.accept(id, expectedRevision);
         await refresh();
         return result.engagement.id;
       },
-      requestChanges: async (id, proposedTerms, comment) => {
-        await workRequestApi.requestChanges(id, proposedTerms, comment);
+      requestChanges: async (id, expectedRevision, proposedTerms, comment) => {
+        await workRequestApi.requestChanges(
+          id,
+          expectedRevision,
+          proposedTerms,
+          comment,
+        );
         await refresh();
       },
-      acceptChanges: async (id) => {
-        const result = await workRequestApi.acceptChanges(id);
+      acceptChanges: async (id, expectedRevision) => {
+        const result = await workRequestApi.acceptChanges(id, expectedRevision);
         await refresh();
         return result.engagement.id;
       },
-      declineChanges: async (id, comment) => {
-        await workRequestApi.declineChanges(id, comment);
+      declineChanges: async (id, expectedRevision, comment) => {
+        await workRequestApi.declineChanges(id, expectedRevision, comment);
         await refresh();
       },
-      cancelChanges: async (id) => {
-        await workRequestApi.cancelChanges(id);
+      cancelChanges: async (id, expectedRevision) => {
+        await workRequestApi.cancelChanges(id, expectedRevision);
         await refresh();
       },
-      rejectRequest: async (id, comment) => {
-        await workRequestApi.reject(id, comment);
+      rejectRequest: async (id, expectedRevision, comment) => {
+        await workRequestApi.reject(id, expectedRevision, comment);
         await refresh();
       },
-      withdrawRequest: async (id, comment) => {
-        await workRequestApi.withdraw(id, comment);
+      withdrawRequest: async (id, expectedRevision, comment) => {
+        await workRequestApi.withdraw(id, expectedRevision, comment);
         await refresh();
       },
       markDelivered: async (engagementId) => {

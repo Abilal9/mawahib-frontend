@@ -154,7 +154,7 @@ function NotificationItem({
 }
 
 export default function NotificationsScreen({ navigation }: ScreenProps<'Notifications'>) {
-  const { jobs, getJobById, acceptRequest, rejectRequest, refresh } = useUserJobs();
+  const { jobs, getJobById, rejectRequest, refresh } = useUserJobs();
   const { user: me } = useMyProfile();
   const {
     successVisible,
@@ -176,7 +176,6 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
     markRead,
     markAllRead,
     unreadCount,
-    clearActions,
     clearRatingPrompt,
     remove,
   } = useNotifications();
@@ -509,20 +508,9 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
             item={item}
             showRating={showRating}
             onPress={() => openNotification(item)}
-            onAccept={() =>
-              setConfirm({
-                title: t('notice.acceptTitle'),
-                message: t('notice.acceptBody'),
-                confirmLabel: t('notice.accept'),
-                run: () =>
-                  respondToRequest(
-                    item,
-                    acceptRequest,
-                    'requestAccepted',
-                    () => clearActions(item.id),
-                  ),
-              })
-            }
+            // A notification row shows no terms, so acceptance happens on the
+            // request screen after the user has reviewed them.
+            onAccept={() => openNotification(item)}
             onReject={() =>
               setConfirm({
                 title: t('notice.rejectTitle'),
@@ -532,7 +520,7 @@ export default function NotificationsScreen({ navigation }: ScreenProps<'Notific
                 run: () =>
                   respondToRequest(
                     item,
-                    rejectRequest,
+                    (requestId) => rejectRequest(requestId, undefined),
                     'requestRejected',
                     () => remove(item.id),
                   ),

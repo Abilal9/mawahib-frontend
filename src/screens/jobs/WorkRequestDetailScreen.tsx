@@ -37,6 +37,11 @@ import { formatGregorianLocalDay } from '../../utils/gregorianCivilDate';
 import { placeFromLocationNote } from '../../utils/googleMapsLink';
 import ActionBusyOverlay from '../../components/ui/ActionBusyOverlay';
 import ConfirmActionModal from '../../components/ui/ConfirmActionModal';
+import {
+  createSubmissionGate,
+  displayedRevisionIsStale,
+  workRequestActionNotice,
+} from '../../utils/workRequestRevision';
 import MoneyAmountField from '../../components/ui/MoneyAmountField';
 import MoneyAmount from '../../components/ui/MoneyAmount';
 import SuccessConfirmationModal from '../../components/ui/SuccessConfirmationModal';
@@ -573,8 +578,15 @@ export default function WorkRequestDetailScreen({
     commentPlaceholder?: string;
     successKey?: MarketplaceSuccessKey;
     landingOverride?: Parameters<typeof showSuccess>[1];
+    /** Revision of the terms shown when this action was queued. */
+    revision?: number;
+    /** Request Changes: keep the draft when the user backs out or hits a conflict. */
+    keepsDraft?: boolean;
     run: (comment?: string) => Promise<unknown>;
   } | null>(null);
+  const actionGate = useRef(createSubmissionGate()).current;
+  const changesRevisionRef = useRef<number | null>(null);
+  const keepChangesDraftRef = useRef(false);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -743,6 +755,31 @@ export default function WorkRequestDetailScreen({
     [request],
   );
 
+  // Terms changed under an open confirm or changes sheet: make the user
+  // review the new version instead of acting on what they saw before.
+  useEffect(() => {
+    if (!request) return;
+    const confirmStale =
+      confirm !== null &&
+      displayedRevisionIsStale(confirm.revision, request.revision);
+    const changesStale =
+      changesOpen &&
+      displayedRevisionIsStale(
+        changesRevisionRef.current ?? undefined,
+        request.revision,
+      );
+    if (!confirmStale && !changesStale) return;
+    if (confirmStale) {
+      if (confirm?.keepsDraft) keepChangesDraftRef.current = true;
+      setConfirm(null);
+    }
+    if (changesStale) {
+      keepChangesDraftRef.current = true;
+      setChangesOpen(false);
+    }
+    Alert.alert(t('work.termsUpdatedTitle'), t('work.termsUpdatedBody'));
+  }, [request, confirm, changesOpen, t]);
+
   /**
    * `successKey` marks the actions that leave this screen after Done: they
    * confirm and hand off to the Jobs inbox instead of refreshing this screen.
@@ -752,27 +789,42 @@ export default function WorkRequestDetailScreen({
     successKey?: MarketplaceSuccessKey,
     landingOverride?: Parameters<typeof showSuccess>[1],
     comment?: string,
+    onConflict?: () => void,
   ) => {
-    setBusy(true);
-    try {
-      await action(comment);
-      if (successKey) {
-        showSuccess(successKey, landingOverride);
-        return;
+    await actionGate.run(async () => {
+      setBusy(true);
+      try {
+        await action(comment);
+        if (successKey) {
+          showSuccess(successKey, landingOverride);
+          return;
+        }
+        const fresh = await workRequestApi.get(requestId);
+        setRequest(fresh);
+        await refreshUnread();
+      } catch (e) {
+        const notice = workRequestActionNotice(e);
+        if (notice === 'changed') {
+          // Never resubmit: the user must review the refreshed terms first.
+          onConflict?.();
+          Alert.alert(t('work.changedTitle'), t('work.changedBody'));
+          void load({ silent: true });
+          return;
+        }
+        if (notice === 'update_required') {
+          Alert.alert(t('work.updateRequiredTitle'), t('work.updateRequiredBody'));
+          return;
+        }
+        Alert.alert(
+          t('work.updateFailed'),
+          e instanceof ApiError || e instanceof Error
+            ? e.message
+            : 'Please try again.',
+        );
+      } finally {
+        setBusy(false);
       }
-      const fresh = await workRequestApi.get(requestId);
-      setRequest(fresh);
-      await refreshUnread();
-    } catch (e) {
-      Alert.alert(
-        t('work.updateFailed'),
-        e instanceof ApiError || e instanceof Error
-          ? e.message
-          : 'Please try again.',
-      );
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   if (loading) {
@@ -1033,6 +1085,12 @@ export default function WorkRequestDetailScreen({
   };
 
   const openChanges = () => {
+    changesRevisionRef.current = request.revision;
+    if (keepChangesDraftRef.current) {
+      keepChangesDraftRef.current = false;
+      setChangesOpen(true);
+      return;
+    }
     const money = terms.money;
     setAmountText(money ? normalizeMoneyInputEditing(String(money.amount)) : '');
     setCurrency(money?.currency || DEFAULT_CURRENCY);
@@ -1069,6 +1127,7 @@ export default function WorkRequestDetailScreen({
   };
 
   const queueNegotiationAction = (action: NegotiationAction) => {
+    const revision = request.revision;
     switch (action) {
       case 'accept':
       case 'accept_original_terms':
@@ -1079,7 +1138,8 @@ export default function WorkRequestDetailScreen({
           confirmLabel: localizedNegotiation(action),
           successKey: 'requestAccepted',
           landingOverride: { tab: jobsTab, section: 'pending-payment' },
-          run: () => acceptRequest(request.id),
+          revision,
+          run: () => acceptRequest(request.id, revision),
         });
         return;
       case 'accept_changes':
@@ -1090,7 +1150,8 @@ export default function WorkRequestDetailScreen({
           confirmLabel: 'Accept Changes',
           successKey: 'changesAccepted',
           landingOverride: { tab: jobsTab, section: 'pending-payment' },
-          run: () => acceptChanges(request.id),
+          revision,
+          run: () => acceptChanges(request.id, revision),
         });
         return;
       case 'request_changes':
@@ -1106,7 +1167,8 @@ export default function WorkRequestDetailScreen({
           commentPlaceholder: 'Optional message…',
           successKey: 'changesDeclined',
           landingOverride: { tab: jobsTab, section: 'requests' },
-          run: (comment) => declineChanges(request.id, comment),
+          revision,
+          run: (comment) => declineChanges(request.id, revision, comment),
         });
         return;
       case 'reject_request':
@@ -1122,7 +1184,8 @@ export default function WorkRequestDetailScreen({
             tab: jobsTab,
             section: 'completed',
           },
-          run: (comment) => rejectRequest(request.id, comment),
+          revision,
+          run: (comment) => rejectRequest(request.id, revision, comment),
         });
         return;
       default:
@@ -1132,6 +1195,7 @@ export default function WorkRequestDetailScreen({
 
   const queueOverflowAction = (action: OverflowMenuAction) => {
     setMenuOpen(false);
+    const revision = request.revision;
     switch (action) {
       case 'withdraw_change_request':
         setConfirm({
@@ -1142,7 +1206,8 @@ export default function WorkRequestDetailScreen({
           cancelLabel: 'Cancel',
           successKey: 'changesWithdrawn',
           landingOverride: { tab: jobsTab, section: 'requests' },
-          run: () => cancelChanges(request.id),
+          revision,
+          run: () => cancelChanges(request.id, revision),
         });
         return;
       case 'cancel_request': {
@@ -1160,7 +1225,8 @@ export default function WorkRequestDetailScreen({
             tab: jobsTab,
             section: 'completed',
           },
-          run: () => withdrawRequest(request.id),
+          revision,
+          run: () => withdrawRequest(request.id, revision),
         });
         return;
       }
@@ -1371,6 +1437,8 @@ export default function WorkRequestDetailScreen({
 
   const queueSubmitChanges = () => {
     if (!deadlineReady || !amountReady) return;
+    const revision = changesRevisionRef.current;
+    if (revision === null) return;
     const proposedTerms: ProposedTermsInput = {};
     if (proposingDeadline && proposedSchedule) {
       proposedTerms.deadline = proposedSchedule;
@@ -1389,7 +1457,12 @@ export default function WorkRequestDetailScreen({
       confirmLabel: t('shell.sendChanges'),
       successKey: 'changesRequested',
       landingOverride: { tab: jobsTab, section: 'requests' },
-      run: () => requestChanges(request.id, proposedTerms, comment),
+      revision,
+      keepsDraft: true,
+      run: async () => {
+        await requestChanges(request.id, revision, proposedTerms, comment);
+        keepChangesDraftRef.current = false;
+      },
     });
   };
 
@@ -2337,16 +2410,29 @@ export default function WorkRequestDetailScreen({
         danger={confirm?.danger}
         commentPlaceholder={confirm?.commentPlaceholder}
         busy={busy}
-        onCancel={() => setConfirm(null)}
+        onCancel={() => {
+          if (confirm?.keepsDraft) keepChangesDraftRef.current = true;
+          setConfirm(null);
+        }}
         onConfirm={(comment) => {
-          if (!confirm) return;
+          if (!confirm || actionGate.active) return;
           const pending = confirm;
           setConfirm(null);
+          if (displayedRevisionIsStale(pending.revision, request.revision)) {
+            if (pending.keepsDraft) keepChangesDraftRef.current = true;
+            Alert.alert(t('work.termsUpdatedTitle'), t('work.termsUpdatedBody'));
+            return;
+          }
           void runAction(
             pending.run,
             pending.successKey,
             pending.landingOverride,
             comment,
+            pending.keepsDraft
+              ? () => {
+                  keepChangesDraftRef.current = true;
+                }
+              : undefined,
           );
         }}
       />

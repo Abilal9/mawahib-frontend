@@ -6,6 +6,7 @@ import type {
   ApiWorkRequestAttachment,
 } from './marketplaceApi';
 import { formatMoneyDisplay } from '../data/location/geo';
+import { withDisplayedRevision } from '../utils/workRequestRevision';
 
 /** Entry point a work request came from. */
 export type WorkRequestSource =
@@ -162,6 +163,8 @@ export interface ApiWorkRequest {
   direction: 'sent' | 'received' | null;
   counterparty: WorkRequestParty | null;
   unread: boolean;
+  /** Changes whenever the status or any terms change; sent back with actions. */
+  revision: number;
   events: WorkRequestEvent[];
   /** Real uploaded files (never parsed from notes). */
   attachments?: ApiWorkRequestAttachment[];
@@ -441,56 +444,86 @@ export const workRequestApi = {
     });
   },
 
-  accept(id: string): Promise<AcceptWorkRequestResult> {
-    return apiRequest<AcceptWorkRequestResult>(
-      `/work-requests/${id}/accept`,
-      { method: 'POST' },
-    );
+  /**
+   * Negotiation actions send the revision the user was shown; the server
+   * refuses it once the request has changed (WORK_REQUEST_CHANGED).
+   */
+  accept(id: string, expectedRevision: number): Promise<AcceptWorkRequestResult> {
+    return apiRequest<AcceptWorkRequestResult>(`/work-requests/${id}/accept`, {
+      method: 'POST',
+      body: JSON.stringify(withDisplayedRevision(expectedRevision)),
+    });
   },
 
   requestChanges(
     id: string,
+    expectedRevision: number,
     proposedTerms: ProposedTermsInput,
     comment?: string,
   ): Promise<ApiWorkRequest> {
     return apiRequest<ApiWorkRequest>(`/work-requests/${id}/request-changes`, {
       method: 'POST',
-      body: JSON.stringify({ proposedTerms, comment }),
+      body: JSON.stringify(
+        withDisplayedRevision(expectedRevision, { proposedTerms, comment }),
+      ),
     });
   },
 
-  acceptChanges(id: string): Promise<AcceptWorkRequestResult> {
+  acceptChanges(
+    id: string,
+    expectedRevision: number,
+  ): Promise<AcceptWorkRequestResult> {
     return apiRequest<AcceptWorkRequestResult>(
       `/work-requests/${id}/accept-changes`,
-      { method: 'POST' },
+      {
+        method: 'POST',
+        body: JSON.stringify(withDisplayedRevision(expectedRevision)),
+      },
     );
   },
 
-  declineChanges(id: string, comment?: string): Promise<ApiWorkRequest> {
+  declineChanges(
+    id: string,
+    expectedRevision: number,
+    comment?: string,
+  ): Promise<ApiWorkRequest> {
     return apiRequest<ApiWorkRequest>(`/work-requests/${id}/decline-changes`, {
       method: 'POST',
-      body: JSON.stringify({ comment }),
+      body: JSON.stringify(withDisplayedRevision(expectedRevision, { comment })),
     });
   },
 
   /** Withdraw Change Request (overflow). Restores prior open negotiation status. */
-  cancelChanges(id: string): Promise<ApiWorkRequest> {
+  cancelChanges(id: string, expectedRevision: number): Promise<ApiWorkRequest> {
     return apiRequest<ApiWorkRequest>(`/work-requests/${id}/cancel-changes`, {
       method: 'POST',
+      body: JSON.stringify(withDisplayedRevision(expectedRevision)),
     });
   },
 
-  reject(id: string, comment?: string): Promise<ApiWorkRequest> {
+  reject(
+    id: string,
+    expectedRevision: number | undefined,
+    comment?: string,
+  ): Promise<ApiWorkRequest> {
     return apiRequest<ApiWorkRequest>(`/work-requests/${id}/reject`, {
       method: 'POST',
-      body: JSON.stringify({ comment }),
+      body: JSON.stringify(
+        expectedRevision === undefined
+          ? { comment }
+          : withDisplayedRevision(expectedRevision, { comment }),
+      ),
     });
   },
 
-  withdraw(id: string, comment?: string): Promise<ApiWorkRequest> {
+  withdraw(
+    id: string,
+    expectedRevision: number,
+    comment?: string,
+  ): Promise<ApiWorkRequest> {
     return apiRequest<ApiWorkRequest>(`/work-requests/${id}/withdraw`, {
       method: 'POST',
-      body: JSON.stringify({ comment }),
+      body: JSON.stringify(withDisplayedRevision(expectedRevision, { comment })),
     });
   },
 
