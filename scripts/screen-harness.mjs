@@ -305,7 +305,8 @@ function resolveSource(fromDir, specifier) {
 
 /**
  * `overrides` maps repo-relative paths without extension (e.g.
- * 'src/context/AuthContext') to module objects. Paths matching `stubPrefixes`
+ * 'src/context/AuthContext') or package names (e.g. 'expo-linking') to module
+ * objects. Paths matching `stubPrefixes`
  * become generic component stubs.
  */
 export function createLoader({ overrides = {}, stubPrefixes = [] } = {}) {
@@ -314,7 +315,9 @@ export function createLoader({ overrides = {}, stubPrefixes = [] } = {}) {
   function requireFrom(fromDir) {
     return (specifier) => {
       if (specifier in BARE) return BARE[specifier];
-      if (!specifier.startsWith('.')) return genericModule(specifier);
+      if (!specifier.startsWith('.')) {
+        return specifier in overrides ? overrides[specifier] : genericModule(specifier);
+      }
       const file = resolveSource(fromDir, specifier);
       const key = relative(root, file).replace(/\.(tsx?|js)$/, '').replace(/\/index$/, '');
       if (key in overrides) return overrides[key];

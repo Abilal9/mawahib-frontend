@@ -34,6 +34,7 @@ import {
   ApiWorkRequest,
   CreateDirectWorkRequestInput,
   CreateServiceWorkRequestInput,
+  CreatedWorkRequest,
   PackageTier,
   ProposedTermsInput,
   WorkRequestTerms,
@@ -75,10 +76,10 @@ interface UserJobsContextValue {
   applyToListing: (listingId: string) => Promise<string | undefined>;
   createServiceRequest: (
     payload: CreateServiceWorkRequestInput,
-  ) => Promise<string>;
+  ) => Promise<CreatedWorkRequest>;
   createDirectRequest: (
     payload: CreateDirectWorkRequestInput,
-  ) => Promise<string>;
+  ) => Promise<CreatedWorkRequest>;
   createPostedJob: (payload: CreatePostedJobPayload) => Promise<string>;
   /** `expectedRevision` is the revision of the terms the user was shown. */
   acceptRequest: (id: string, expectedRevision: number) => Promise<string | undefined>;
@@ -472,6 +473,15 @@ export function UserJobsProvider({ children }: { children: React.ReactNode }) {
   // user is elsewhere in the app (same cadence as messaging unread).
   usePolling(refreshUnread, INBOX_POLL_MS, isSignedIn && appActive);
 
+  // The request already exists; a failed inbox refresh must not read as a failed send.
+  const refreshAfterCreate = useCallback(async () => {
+    try {
+      await refresh();
+    } catch {
+      // Jobs focus effect retries.
+    }
+  }, [refresh]);
+
   const value = useMemo<UserJobsContextValue>(
     () => ({
       jobs: shownJobs,
@@ -496,13 +506,13 @@ export function UserJobsProvider({ children }: { children: React.ReactNode }) {
       },
       createServiceRequest: async (payload) => {
         const created = await workRequestApi.createFromService(payload);
-        await refresh();
-        return created.id;
+        await refreshAfterCreate();
+        return { id: created.id, status: created.status };
       },
       createDirectRequest: async (payload) => {
         const created = await workRequestApi.createDirect(payload);
-        await refresh();
-        return created.id;
+        await refreshAfterCreate();
+        return { id: created.id, status: created.status };
       },
       createPostedJob: async (payload) => {
         const me = mappedUser;
@@ -603,7 +613,7 @@ export function UserJobsProvider({ children }: { children: React.ReactNode }) {
         await refresh();
       },
     }),
-    [jobs, loading, error, unread, refresh, refreshUnread, mappedUser],
+    [jobs, loading, error, unread, refresh, refreshAfterCreate, refreshUnread, mappedUser],
   );
 
   return (

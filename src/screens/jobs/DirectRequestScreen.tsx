@@ -24,7 +24,6 @@ import ActionBusyOverlay from '../../components/ui/ActionBusyOverlay';
 import ConfirmActionModal from '../../components/ui/ConfirmActionModal';
 import SuccessConfirmationModal from '../../components/ui/SuccessConfirmationModal';
 import { colors, spacing, radius, typography } from '../../theme';
-import { ApiError } from '../../lib/apiClient';
 import { useUserJobs } from '../../context/UserJobsContext';
 import { useMarketplaceSuccess } from '../../hooks/useMarketplaceSuccess';
 import { useVisitorUser } from '../../hooks/useVisitorUser';
@@ -43,10 +42,13 @@ import {
 } from '../../utils/money';
 import type { LocalPickedFile } from '../../lib/uploadMedia';
 import {
-  attachFilesToWorkRequest,
-  attachmentFailureMessage,
   promptPickWorkRequestFile,
 } from '../../lib/workRequestAttachmentUpload';
+import {
+  createFingerprint,
+  submitWorkRequestCreate,
+  useWorkRequestCreateSubmission,
+} from '../../lib/workRequestCreateSubmission';
 import { attachmentIcon, WORK_REQUEST_ATTACHMENT_MAX_COUNT } from '../../utils/workRequestAttachments';
 import { formatBytes } from '../../utils/formatBytes';
 
@@ -99,6 +101,7 @@ export default function DirectRequestScreen({
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   const [confirmSend, setConfirmSend] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submission = useWorkRequestCreateSubmission(navigation);
 
   const [deadlineMode, setDeadlineMode] = useState<DeadlineMode>('flexible');
   const [visibleMonth, setVisibleMonth] = useState(() => startOfLocalMonth(new Date()));
@@ -163,50 +166,38 @@ export default function DirectRequestScreen({
    * The create API carries no files, so: create the request first, then upload
    * each file (purpose `work_request`) and register it on the new request.
    */
-  const submit = () => {
-    if (!deadline || submitting) return;
-    void (async () => {
-      setSubmitting(true);
-      try {
-        const requestId = await createDirectRequest({
-          recipientUserId: route.params.userId,
-          title: title.trim(),
-          scope: scope.trim() || undefined,
-          money:
-            amount !== null
-              ? { amount, currency: requestCurrency }
-              : undefined,
-          deadline,
-          message: message.trim() || undefined,
-        });
-        const attach =
-          attachments.length > 0
-            ? await attachFilesToWorkRequest(
-                requestId,
-                attachments.map((a) => a.file),
-              )
-            : null;
-        setSubmitting(false);
-        if (attach && attach.failed.length > 0) {
-          Alert.alert(
-            t('work.someFilesFailed'),
-            attachmentFailureMessage(attach.failed),
-            [{ text: t('work.ok'), onPress: () => showSuccess('directRequestSent') }],
-          );
+  const submit = (asNew = false) => {
+    if (!deadline) return;
+    const payload = {
+      recipientUserId: route.params.userId,
+      title: title.trim(),
+      scope: scope.trim() || undefined,
+      money:
+        amount !== null
+          ? { amount, currency: requestCurrency }
+          : undefined,
+      deadline,
+      message: message.trim() || undefined,
+    };
+    submitWorkRequestCreate({
+      submission,
+      fingerprint: createFingerprint(payload),
+      asNew,
+      create: (idempotencyKey) =>
+        createDirectRequest({ ...payload, idempotencyKey }),
+      files: attachments,
+      setSubmitting,
+      onCreated: (filesProblem) => {
+        if (filesProblem) {
+          Alert.alert(t('work.someFilesFailed'), filesProblem, [
+            { text: t('work.ok'), onPress: () => showSuccess('directRequestSent') },
+          ]);
           return;
         }
         showSuccess('directRequestSent');
-      } catch (e) {
-        Alert.alert(
-          t('work.sendFailed'),
-          e instanceof ApiError || e instanceof Error
-            ? e.message
-            : t('work.pleaseTry'),
-        );
-      } finally {
-        setSubmitting(false);
-      }
-    })();
+      },
+      resubmit: submit,
+    });
   };
 
   const queueSend = () => {

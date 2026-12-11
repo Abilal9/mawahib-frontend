@@ -212,7 +212,12 @@ export interface CreateServiceWorkRequestInput {
   mapsUrl?: string;
   /** Delivery schedule. Package and add-on prices are taken from the catalog. */
   deadline?: WorkRequestDeadlineInput;
+  /** Same key for retries of one submission; the server returns the original request. */
+  idempotencyKey?: string;
 }
+
+/** What create screens need back: the id and whether files can still be added. */
+export type CreatedWorkRequest = Pick<ApiWorkRequest, 'id' | 'status'>;
 
 export interface CreateDirectWorkRequestInput {
   recipientUserId: string;
@@ -221,6 +226,8 @@ export interface CreateDirectWorkRequestInput {
   money?: WorkRequestMoneyInput;
   deadline?: WorkRequestDeadlineInput;
   message?: string;
+  /** Same key for retries of one submission; the server returns the original request. */
+  idempotencyKey?: string;
 }
 
 /**

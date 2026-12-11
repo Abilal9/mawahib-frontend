@@ -78,12 +78,6 @@ export async function attachFilesToWorkRequest(
   return result;
 }
 
-/** Alert copy for a partial failure after the request itself was created. */
-export function attachmentFailureMessage(failed: AttachFilesResult['failed']): string {
-  const names = failed.map((f) => f.fileName).join(', ');
-  return `Your request was sent, but ${failed.length === 1 ? 'this file' : 'these files'} could not be attached: ${names}. You can add ${failed.length === 1 ? 'it' : 'them'} from the request.`;
-}
-
 /** Asks Document vs Photo, then picks + validates. Resolves null on cancel. */
 export function promptPickWorkRequestFile(): Promise<
   { file: LocalPickedFile } | { error: string } | null

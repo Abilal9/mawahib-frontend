@@ -44,7 +44,6 @@ import {
   PACKAGE_TIER_BY_NAME,
   useUserJobs,
 } from '../../context/UserJobsContext';
-import { ApiError } from '../../lib/apiClient';
 import {
   WorkRequestDeadlineInput,
   toIsoDate,
@@ -55,10 +54,13 @@ import { useVisitorProfessionalProfile } from '../../hooks/useVisitorProfessiona
 import { useVisitorUser } from '../../hooks/useVisitorUser';
 import type { LocalPickedFile } from '../../lib/uploadMedia';
 import {
-  attachFilesToWorkRequest,
-  attachmentFailureMessage,
   promptPickWorkRequestFile,
 } from '../../lib/workRequestAttachmentUpload';
+import {
+  createFingerprint,
+  submitWorkRequestCreate,
+  useWorkRequestCreateSubmission,
+} from '../../lib/workRequestCreateSubmission';
 import {
   attachmentIcon,
   WORK_REQUEST_ATTACHMENT_MAX_COUNT,
@@ -128,6 +130,7 @@ export default function RequestServiceScreen({
 
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const submission = useWorkRequestCreateSubmission(navigation);
   const [confirmSend, setConfirmSend] = useState(false);
 
   // Step 1
@@ -356,8 +359,8 @@ export default function RequestServiceScreen({
    * API carries no files. The place (city, country, details) is saved on the
    * terms and also noted in plain text. A pasted maps URL is not opened.
    */
-  const sendRequest = () => {
-    if (!provider || !selectedService || !selectedPackage || submitting) return;
+  const sendRequest = (asNew = false) => {
+    if (!provider || !selectedService || !selectedPackage) return;
     if (mapsLink.trim() && !savedMapsUrl) return;
 
     const locationLine = [
@@ -371,46 +374,37 @@ export default function RequestServiceScreen({
       locationLine ? `Location: ${locationLine}` : '',
     ].filter(Boolean);
 
-    void (async () => {
-      setSubmitting(true);
-      try {
-        const requestId = await createServiceRequest({
-          serviceOfferingId: selectedService.id,
-          packageTier: PACKAGE_TIER_BY_NAME[selectedPackage],
-          addonIds: selectedAddonIds.length > 0 ? selectedAddonIds : undefined,
-          notes: notesLines.join('\n') || undefined,
-          location: locationLine || undefined,
-          mapsUrl: savedMapsUrl ?? undefined,
-          deadline: deadlineInput,
-        });
-        const attach =
-          attachments.length > 0
-            ? await attachFilesToWorkRequest(
-                requestId,
-                attachments.map((a) => a.file),
-              )
-            : null;
-        setSubmitting(false);
-        if (attach && attach.failed.length > 0) {
-          Alert.alert(
-            'Some files were not attached',
-            attachmentFailureMessage(attach.failed),
-            [{ text: 'OK', onPress: () => showSuccess('serviceRequestSent') }],
-          );
+    const payload = {
+      serviceOfferingId: selectedService.id,
+      packageTier: PACKAGE_TIER_BY_NAME[selectedPackage],
+      addonIds: selectedAddonIds.length > 0 ? selectedAddonIds : undefined,
+      notes: notesLines.join('\n') || undefined,
+      location: locationLine || undefined,
+      mapsUrl: savedMapsUrl ?? undefined,
+      deadline: deadlineInput,
+    };
+    submitWorkRequestCreate({
+      submission,
+      fingerprint: createFingerprint({
+        ...payload,
+        addonIds: payload.addonIds ? [...payload.addonIds].sort() : undefined,
+      }),
+      asNew,
+      create: (idempotencyKey) =>
+        createServiceRequest({ ...payload, idempotencyKey }),
+      files: attachments,
+      setSubmitting,
+      onCreated: (filesProblem) => {
+        if (filesProblem) {
+          Alert.alert(t('work.someFilesFailed'), filesProblem, [
+            { text: t('work.ok'), onPress: () => showSuccess('serviceRequestSent') },
+          ]);
           return;
         }
         showSuccess('serviceRequestSent');
-      } catch (e) {
-        Alert.alert(
-          'Could not send request',
-          e instanceof ApiError || e instanceof Error
-            ? e.message
-            : 'Please try again.',
-        );
-      } finally {
-        setSubmitting(false);
-      }
-    })();
+      },
+      resubmit: sendRequest,
+    });
   };
 
   if (providerUser.loading || visitor.loading) {
