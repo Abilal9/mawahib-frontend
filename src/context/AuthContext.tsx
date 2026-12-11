@@ -74,6 +74,7 @@ import {
   beginQueuedSignOutIfCurrent,
   bumpSessionGeneration,
   commitCredentialSession,
+  forgetCommittedCredential,
   getSessionGeneration,
   hasSignOutInflight,
   joinOrStartSignOut,
@@ -649,6 +650,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearAuthenticatedState = useCallback(() => {
     invalidateReturnIntents();
     invalidateAuthCallbacks();
+    forgetCommittedCredential();
     authEpoch.current += 1;
     hydrateSessionRef.current = null;
     hydrateOverridesRef.current = undefined;
@@ -1387,6 +1389,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         commitCredentialSession({
           reason: getSignedOutReason(),
           setReasonNone: () => commitSignedOutReason('none'),
+          credential: next.access_token,
         });
         void hydrateBackendUser(next);
       }

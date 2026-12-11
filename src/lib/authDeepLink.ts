@@ -25,7 +25,13 @@ import { commitCredentialSession } from './authSignOutSlot';
 import { loadRecoveryState } from './recoveryState';
 
 export type AuthDeepLinkResult =
-  | { type: 'session'; accessToken: string }
+  | {
+      type: 'session';
+      accessToken: string;
+      userId: string;
+      /** Session generation this link committed; any later change makes it stale. */
+      generation: number;
+    }
   | { type: 'error'; message: string }
   | { type: 'recovery-rejected' }
   | { type: 'link-rejected' }
@@ -248,6 +254,7 @@ export async function handleAuthDeepLink(url: string): Promise<AuthDeepLinkResul
       }
       let data: { session?: { access_token?: string; user?: { id?: string } } | null } | null = null;
       let stale = false;
+      let generation: number | null = null;
       try {
         const exchanged = await enqueueAuthMutation(async () => {
           const result = await supabase.auth.exchangeCodeForSession(
@@ -263,9 +270,10 @@ export async function handleAuthDeepLink(url: string): Promise<AuthDeepLinkResul
             return { ...result, stale: true };
           }
           if (result.data.session?.user?.id) {
-            commitCredentialSession({
+            generation = commitCredentialSession({
               reason: getSignedOutReason(),
               setReasonNone: () => setSignedOutReason('none'),
+              credential: result.data.session.access_token,
             });
           }
           return { ...result, stale: false };
@@ -291,8 +299,14 @@ export async function handleAuthDeepLink(url: string): Promise<AuthDeepLinkResul
         return { type: 'stale-callback-session' };
       }
       endCallbackSessionCommit();
-      if (data.session?.access_token) {
-        return { type: 'session', accessToken: data.session.access_token };
+      const committedUserId = data.session?.user?.id;
+      if (data.session?.access_token && committedUserId && generation !== null) {
+        return {
+          type: 'session',
+          accessToken: data.session.access_token,
+          userId: committedUserId,
+          generation,
+        };
       }
     } else {
       evaluateAuthCallback({ url, flow: callbackType(url) === 'recovery' ? 'recovery' : null, email: paramEmail });
@@ -346,6 +360,7 @@ export async function handleAuthDeepLink(url: string): Promise<AuthDeepLinkResul
   }
   let data: { session?: { access_token?: string; user?: { id?: string } } | null } | null = null;
   let stale = false;
+  let generation: number | null = null;
   try {
     const established = await enqueueAuthMutation(async () => {
       const result = await supabase.auth.setSession({
@@ -362,9 +377,10 @@ export async function handleAuthDeepLink(url: string): Promise<AuthDeepLinkResul
         return { ...result, stale: true };
       }
       if (result.data.session?.user?.id) {
-        commitCredentialSession({
+        generation = commitCredentialSession({
           reason: getSignedOutReason(),
           setReasonNone: () => setSignedOutReason('none'),
+          credential: result.data.session.access_token,
         });
       }
       return { ...result, stale: false };
@@ -390,8 +406,14 @@ export async function handleAuthDeepLink(url: string): Promise<AuthDeepLinkResul
     return { type: 'stale-callback-session' };
   }
   endCallbackSessionCommit();
-  if (!data.session?.access_token) {
+  const committedUserId = data.session?.user?.id;
+  if (!data.session?.access_token || !committedUserId || generation === null) {
     return { type: 'ignored' };
   }
-  return { type: 'session', accessToken: data.session.access_token };
+  return {
+    type: 'session',
+    accessToken: data.session.access_token,
+    userId: committedUserId,
+    generation,
+  };
 }

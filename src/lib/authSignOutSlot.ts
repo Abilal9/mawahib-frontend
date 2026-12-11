@@ -40,14 +40,22 @@ export type QueuedSignOutBegin =
   | { status: 'superseded' };
 
 let generation = 0;
+/** Access token of the latest credential commit; any other bump clears it. */
+let committedCredential: string | null = null;
 const inflight = new Map<string, Promise<unknown>>();
 
 export function getSessionGeneration(): number {
   return generation;
 }
 
+/** Session loss that keeps the generation must still end same-token dedup. */
+export function forgetCommittedCredential(): void {
+  committedCredential = null;
+}
+
 export function bumpSessionGeneration(): number {
   generation += 1;
+  committedCredential = null;
   return generation;
 }
 
@@ -140,11 +148,20 @@ export function applyApiUserAllowed(input: {
   return true;
 }
 
+/**
+ * A repeated commit of the same access token (a duplicate SIGNED_IN for an
+ * already committed session) keeps the generation, so work fenced on that
+ * session is not treated as superseded.
+ */
 export function commitCredentialSession(input: {
   reason: 'none' | 'logout' | 'expired' | 'guestChosen';
   setReasonNone: () => void;
+  credential?: string | null;
 }): number {
-  const next = bumpSessionGeneration();
+  const repeated =
+    Boolean(input.credential) && input.credential === committedCredential;
+  const next = repeated ? generation : bumpSessionGeneration();
+  if (!repeated) committedCredential = input.credential ?? null;
   if (input.reason === 'logout' || input.reason === 'guestChosen') {
     input.setReasonNone();
   }
@@ -153,6 +170,7 @@ export function commitCredentialSession(input: {
 
 export function resetSessionGenerationForTests(): void {
   generation = 0;
+  committedCredential = null;
 }
 
 export function hasSignOutInflight(key: string): boolean {

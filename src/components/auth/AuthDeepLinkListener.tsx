@@ -7,6 +7,7 @@ import { isAccountSuspendedFailure } from '../../lib/authFailure';
 import { isAccountSuspendedError } from '../../lib/apiClient';
 import { handleAuthDeepLink } from '../../lib/authDeepLink';
 import { endCallbackSessionCommit } from '../../lib/authCallbackTransaction';
+import { currentLinkSession, linkSessionHolds } from '../../lib/deepLinkSessionFence';
 import { loadPendingSignup } from '../../lib/pendingSignup';
 import { loadRecoveryState } from '../../lib/recoveryState';
 import { useAuth } from '../../context/AuthContext';
@@ -32,14 +33,12 @@ export default function AuthDeepLinkListener() {
     refreshMe,
     bootstrapSession,
     apiUser,
-    session,
     signUpBasics,
     accountSuspended,
   } = useAuth();
   const handling = useRef(false);
   const initialUrlHandled = useRef(false);
   const apiUserRef = useRef(apiUser);
-  const sessionRef = useRef(session);
   const signUpBasicsRef = useRef(signUpBasics);
   const refreshMeRef = useRef(refreshMe);
   const bootstrapSessionRef = useRef(bootstrapSession);
@@ -47,7 +46,6 @@ export default function AuthDeepLinkListener() {
   const accountSuspendedRef = useRef(accountSuspended);
 
   apiUserRef.current = apiUser;
-  sessionRef.current = session;
   signUpBasicsRef.current = signUpBasics;
   refreshMeRef.current = refreshMe;
   bootstrapSessionRef.current = bootstrapSession;
@@ -106,17 +104,21 @@ export default function AuthDeepLinkListener() {
           return;
         }
         if (result.type === 'session') {
-          if (loadRecoveryState()) return;
+          // Hydration finishes before React re-renders, so auth refs can lag.
+          // The link's committed generation and the live session decide ownership.
           try {
+            if (!(await currentLinkSession(result))) return;
             const user = apiUserRef.current
-              ? await refreshMeRef.current()
+              ? await refreshMeRef.current(result.accessToken)
               : await bootstrapSessionRef.current();
-            if (!user || apiUserRef.current?.id !== user.id) return;
+            if (!user) return;
+            const live = await currentLinkSession(result, user.id);
+            if (!live) return;
             const pending = loadPendingSignup();
             const dest = resolvePostAuthDestination({
               flow: 'deeplink',
               apiUser: user,
-              session: sessionRef.current,
+              session: live,
               signUpBasics: signUpBasicsRef.current,
               pendingEmail: pending?.email,
               pendingPhoneE164: pending?.phoneE164,
@@ -128,6 +130,7 @@ export default function AuthDeepLinkListener() {
             if (isAccountSuspendedError(e) || isAccountSuspendedFailure(e)) {
               return;
             }
+            if (!linkSessionHolds(result)) return;
             Alert.alert(
               t('auth.signedInProfileFailed'),
               e instanceof Error ? e.message : t('auth.profileKept'),
