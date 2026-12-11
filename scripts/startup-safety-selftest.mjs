@@ -6,7 +6,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { register } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { assertCopy } from './i18n-selftest-helpers.mjs';
 import {
   resolveColdStartDestination,
   showsProfileRetry,
@@ -415,7 +417,7 @@ assert.match(navigator, /MediaHoldScreen/);
 
 const signIn = read('src/screens/auth/SignInScreen.tsx');
 assert.match(signIn, /showsProfileRetry/);
-assert.match(signIn, /Retry profile load/);
+assertCopy(signIn, 'auth.retryProfile', 'Retry profile load');
 assert.match(signIn, /bootstrapSession/);
 
 const app = read('App.tsx');
@@ -456,15 +458,36 @@ const notifications = read('src/context/NotificationsContext.tsx');
 assert.match(notifications, /shouldIgnoreStaleIdentityResult/);
 assert.match(notifications, /boundUser\.current !== userId/);
 assert.match(notifications, /shownNotifications/);
-assert.equal(notifications.includes('nextCursor'), false);
+// Pagination cursors belong to one account and one category.
+const accountReset = notifications.slice(
+  notifications.indexOf('boundUser.current = userId;'),
+  notifications.indexOf('setNotifications([]);', notifications.indexOf('boundUser.current = userId;')),
+);
+assert.match(accountReset, /epochRef\.current \+= 1/);
+assert.match(accountReset, /nextCursorRef\.current = null/);
+assert.match(accountReset, /moreGen\.current \+= 1/);
+const setCategoryBody = notifications.slice(notifications.indexOf('const setCategory = useCallback'));
+assert.match(setCategoryBody, /nextCursorRef\.current = null/);
 assert.match(notifications, /accessTokenRef\.current/);
 assert.match(notifications, /accessTokenSubject\(token\) !== startedUserId/);
-assert.match(notifications, /notificationService\.list\(token\)/);
+assert.match(notifications, /notificationService\.listPage\(token, query\)/);
+assert.equal(notifications.split('notificationService.listPage(token, query)').length - 1, 2);
+const loadMoreBody = notifications.slice(
+  notifications.indexOf('const loadMore = useCallback'),
+  notifications.indexOf('const setCategory = useCallback'),
+);
+assert.match(loadMoreBody, /const token = tokenFor\(startedUserId\)/);
+const moreFetch = loadMoreBody.indexOf('notificationService.listPage(token, query)');
+const moreGuard = loadMoreBody.indexOf('refreshGen.current !== refreshAtStart', moreFetch);
+const moreApply = loadMoreBody.indexOf('setNotifications(nextItems)');
+assert.ok(moreFetch > 0 && moreGuard > moreFetch && moreApply > moreGuard, 'older pages are checked before applying');
+assert.match(loadMoreBody.slice(moreGuard, moreApply), /!stillCurrent\(startedUserId, epochAtStart, generation, moreGen\.current, category\)/);
 assert.match(notifications, /notificationService\.unreadCount\(token\)/);
 assert.match(notifications, /notificationService\.markRead\(id, token\)/);
 assert.match(notifications, /notificationService\.markAllRead\(token\)/);
 const notificationService = read('src/services/notificationService.ts');
-assert.match(notificationService, /notificationsApi\.list\(accessToken\)/);
+assert.match(notificationService, /notificationsApi\.list\(\{\s*accessToken,\s*cursor: options\?\.cursor,/);
+assert.match(notificationService, /nextCursor: page\.nextCursor/);
 assert.match(notificationService, /notificationsApi\.markRead\(id, accessToken\)/);
 assert.match(notificationService, /notificationsApi\.markAllRead\(accessToken\)/);
 assert.match(notificationService, /notificationsApi\.unreadSummary\(accessToken\)/);
@@ -475,7 +498,39 @@ assert.match(apiClient, /capturePrincipal/);
 assert.equal(apiClient.includes('resolveAccessToken'), false);
 assert.ok(
   notifications.indexOf('shouldIgnoreStaleIdentityResult') <
-    notifications.indexOf('setNotifications(items)'),
+    notifications.indexOf('setNotifications(refreshed.items)'),
 );
+const refreshBodyN = notifications.slice(
+  notifications.indexOf('const refresh = useCallback'),
+  notifications.indexOf('const loadMore = useCallback'),
+);
+const refreshFetch = refreshBodyN.indexOf('notificationService.listPage(token, query)');
+const refreshGuard = refreshBodyN.indexOf('if (!stillCurrent(startedUserId, epochAtStart, generation, refreshGen.current, category))', refreshFetch);
+assert.ok(refreshFetch > 0 && refreshGuard > refreshFetch);
+assert.ok(refreshGuard < refreshBodyN.indexOf('setNotifications(refreshed.items)'));
+const stillCurrentBody = notifications.slice(notifications.indexOf('const stillCurrent = ('), notifications.indexOf('const refresh = useCallback'));
+assert.match(stillCurrentBody, /staleIdentity: shouldIgnoreStaleIdentityResult\(/);
+
+// The real API client sends the cursor, page size, category, and the caller's token.
+register(new URL('./selftest-stub-loader.mjs', import.meta.url), {
+  parentURL: import.meta.url,
+  data: {
+    stubs: {
+      [pathToFileURL(join(root, 'src/lib/apiClient.ts')).href]: new URL('./stubs/apiClient.mjs', import.meta.url).href,
+    },
+  },
+});
+const stubApi = await import('./stubs/apiClient.mjs');
+const { notificationsApi } = await import('../src/services/notificationsApi.ts');
+stubApi.setApiHandler(async () => ({ items: [], nextCursor: 'c2' }));
+const firstPage = await notificationsApi.list({ accessToken: 'token-a', take: 20 });
+assert.deepEqual(firstPage, { items: [], nextCursor: 'c2' });
+assert.equal(stubApi.apiCalls.at(-1).path, '/users/me/notifications?take=20');
+assert.deepEqual(stubApi.apiCalls.at(-1).init, { accessToken: 'token-a' });
+await notificationsApi.list({ accessToken: 'token-a', cursor: 'c2', take: 20, category: 'work' });
+assert.equal(stubApi.apiCalls.at(-1).path, '/users/me/notifications?cursor=c2&take=20&category=work');
+await notificationsApi.list({ accessToken: 'token-b', cursor: null });
+assert.equal(stubApi.apiCalls.at(-1).path, '/users/me/notifications');
+assert.deepEqual(stubApi.apiCalls.at(-1).init, { accessToken: 'token-b' });
 
 console.log('startup-safety-selftest ok');

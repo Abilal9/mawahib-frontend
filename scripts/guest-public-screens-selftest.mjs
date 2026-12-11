@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertCopy } from './i18n-selftest-helpers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -156,14 +157,17 @@ assert.equal(post.includes("navigate('SignIn')"), false);
 const service = read('src/screens/guest/GuestServiceDetailScreen.tsx');
 assert.match(service, /useGuestService/);
 assert.match(service, /requireAuth/);
-assert.match(service, /Request Service/);
+assertCopy(service, 'work.requestService', 'Request Service');
+// The guest CTA asks for sign-in with the request intent instead of opening the request form.
+assert.match(service, /title=\{t\('work\.requestService'\)\}\s*onPress=\{\(\) =>\s*requireAuth\(\{\s*action: 'request',\s*route: 'ServiceDetail',/);
 assert.equal(service.includes("navigate('SignIn')"), false);
 assert.equal(service.includes('RequestService'), false);
 
 const job = read('src/screens/guest/GuestJobListingDetailScreen.tsx');
 assert.match(job, /useGuestJob/);
 assert.match(job, /requireAuth/);
-assert.match(job, /title="Apply"/);
+assertCopy(job, 'work.apply', 'Apply');
+assert.match(job, /title=\{t\('work\.apply'\)\}\s*onPress=\{\(\) =>\s*requireAuth\(\{\s*action: 'apply',\s*route: 'JobListingDetail',/);
 assert.equal(job.includes("navigate('SignIn')"), false);
 assert.equal(job.includes('applyToListing'), false);
 assert.equal(job.includes('applications'), false);

@@ -17,6 +17,7 @@ import {
   setSignedOutReason,
   signedOutDestinationName,
 } from '../src/lib/signedOutReason.ts';
+import { assertCopy } from './i18n-selftest-helpers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -116,6 +117,11 @@ assert.match(splash, /resolveColdStartDestination/);
 const signIn = read('src/screens/auth/SignInScreen.tsx');
 assert.match(signIn, /beforeRemove/);
 assert.match(signIn, /invalidateReturnIntents/);
-assert.match(signIn, /Continue as Guest/);
+assertCopy(signIn, 'auth.guest', 'Continue as Guest');
+// The guest exit appears only after session expiry, outside recovery, and leaves as a guest.
+assert.match(
+  signIn,
+  /\{sessionExpired && !recovery \? \(\s*<Button\s+title=\{t\('auth\.guest'\)\}[^<]*?void continueAsGuest\(\)/,
+);
 
 console.log('session-expiry-selftest ok');

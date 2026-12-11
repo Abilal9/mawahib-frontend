@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertCopy } from './i18n-selftest-helpers.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
@@ -47,10 +48,39 @@ assert.doesNotMatch(settings, /New work/);
 const hydrateApply = auth.indexOf('applyApiUser(user)');
 const hydrateGuard = auth.slice(Math.max(0, hydrateApply - 700), hydrateApply);
 assert.match(hydrateGuard, /isStale\(/);
-const unauthorizedAt = auth.indexOf("err.status === 401");
-const unauthorizedBody = auth.slice(Math.max(0, unauthorizedAt - 700), unauthorizedAt);
-assert.match(unauthorizedBody, /if \(isStale\(liveToken\)\)/);
-assert.match(unauthorizedBody, /supabase\.auth\.getSession\(\)/);
+// The hydrate failure handler must re-read the live session and drop a stale
+// result before any branch can suspend, sign out, or clear the signed-in state.
+function blockAt(source, openAt) {
+  const start = source.indexOf('{', openAt);
+  let depth = 0;
+  for (let i = start; i < source.length; i += 1) {
+    if (source[i] === '{') depth += 1;
+    else if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error('unbalanced block');
+}
+const unauthorizedAt = auth.indexOf('err.status === 401');
+const hydrateCatch = blockAt(auth, auth.lastIndexOf('} catch (err) {', unauthorizedAt) + 2);
+assert.ok(hydrateCatch.includes('err.status === 401'), 'the 401 branch lives in the hydrate catch');
+const isStaleAt = auth.lastIndexOf('const isStale = (liveToken', unauthorizedAt);
+const isStaleDefinition = auth.slice(isStaleAt, auth.indexOf('});', isStaleAt));
+assert.match(isStaleDefinition, /=>\s*shouldIgnoreStaleAuthResult\(\{/);
+assert.match(isStaleDefinition, /requestToken: accessToken/);
+assert.match(isStaleDefinition, /liveToken,/);
+const liveRead = hydrateCatch.indexOf('await supabase.auth.getSession()');
+const staleGuard = hydrateCatch.indexOf('if (isStale(liveToken)) {');
+assert.ok(liveRead !== -1 && staleGuard > liveRead, 'stale check uses a freshly read live token');
+assert.match(blockAt(hydrateCatch, staleGuard), /return null;\s*\}$/, 'a stale failure returns without acting');
+for (const effect of [
+  'markAccountSuspended()',
+  'markDeletionProcessing()',
+  "signOut('hydrate401'",
+  'setIsSignedIn(false)',
+  'clearAuthenticatedState()',
+]) {
+  const at = hydrateCatch.indexOf(effect);
+  assert.ok(at > staleGuard, `${effect} only runs after the stale guard`);
+}
 assert.match(auth, /TOKEN_REFRESHED/);
 assert.match(auth, /hydrateSessionRef\.current = next/);
 const guard = await import('../src/context/authSessionGuard.ts');
@@ -144,7 +174,8 @@ assert.equal(/supabase\.auth\.signOut\(\s*\)/.test(auth), false);
 assert.doesNotMatch(auth, /console\.(log|debug|info)/);
 
 assert.match(prompt, /ConfirmActionModal/);
-assert.match(prompt, /Are you sure you want to log out of this device\?/);
+assertCopy(prompt, 'auth.logoutBody', 'Are you sure you want to log out of this device?');
+assertCopy(prompt, 'auth.logoutTitle', 'Log out?');
 assert.match(prompt, /running\.current/);
 assert.match(prompt, /await signOut\('logout'\)/);
 const successAt = prompt.indexOf("await signOut('logout')");

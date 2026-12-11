@@ -1,27 +1,48 @@
 /**
- * Temporary honesty copy for unfinished report and notification flows.
- * Source scan only. Does not replace scripts/truthfulness-selftest.mjs.
+ * Report and notification honesty: reports go to the real POST /reports API
+ * and success copy only appears once the server confirms the report.
+ * Does not replace scripts/truthfulness-selftest.mjs.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { register } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { assertCopy } from './i18n-selftest-helpers.mjs';
+import { readBackend } from './backend-checkout.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
 
+register(new URL('./selftest-stub-loader.mjs', import.meta.url), {
+  parentURL: import.meta.url,
+  data: {
+    stubs: {
+      [pathToFileURL(join(root, 'src/lib/apiClient.ts')).href]: new URL(
+        './stubs/apiClient.mjs',
+        import.meta.url,
+      ).href,
+    },
+  },
+});
+
+const api = await import('./stubs/apiClient.mjs');
+const reports = await import('../src/lib/contentReports.ts');
+const { setAppliedLocale } = await import('../src/i18n/runtime.ts');
+const { ApiError } = await import('../src/lib/identityFences.ts');
+
 const workRequest = read('src/screens/jobs/WorkRequestDetailScreen.tsx');
 const postDetail = read('src/screens/home/PostDetailScreen.tsx');
+const reportSheet = read('src/components/report/ContentReportSheet.tsx');
 const notifications = read('src/screens/onboarding/TurnOnNotificationsScreen.tsx');
 const catalog = read('src/i18n/catalogs/authFlow.ts');
 const successModal = read('src/components/ui/SuccessConfirmationModal.tsx');
+const schema = readBackend('prisma/schema.prisma');
+const reportsController = readBackend('src/modules/reports/reports.controller.ts');
 
-const PRE_SUBMIT = 'sending this does not file a report yet.';
-const COMPLETION_TITLE = 'Report not sent';
-const COMPLETION_MESSAGE =
-  'BETA — nothing was sent for review, and no one from Mawahib will contact you about it.';
 const NOTIFICATIONS_COPY =
   'notifications are not turned on from this screen yet. Updates still appear in the app’s Notifications inbox.';
+const TARGET = '7b0c1c1e-4d3c-4c39-9a51-0d6f3f0a1b2c';
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -30,54 +51,145 @@ function between(source, startMarker, endMarker) {
   return source.slice(start, end);
 }
 
-function assertHonestReport(source, placeholder) {
-  assert.equal(source.includes('Report Submitted'), false);
-  assert.equal(source.includes('Our team has received'), false);
-  assert.equal(source.includes('will review it'), false);
-  assert.equal(source.includes('Successfully reported'), false);
-  assert.equal(source.includes('Report captured'), false);
-  assert.equal(source.includes(COMPLETION_TITLE), true);
-  assert.equal(source.includes(COMPLETION_MESSAGE), true);
-  assert.equal(source.includes(PRE_SUBMIT), true);
-  assert.ok(source.indexOf(PRE_SUBMIT) < source.indexOf(placeholder));
-  assert.equal(source.includes('Send Report'), true);
+function enumValues(name) {
+  const body = between(schema, `enum ${name} {`, '}');
+  return body.split('\n').slice(1).map((line) => line.trim()).filter(Boolean);
 }
 
-assertHonestReport(workRequest, 'Describe what happened...');
-assert.equal(workRequest.includes("case 'report':"), true);
-assert.equal(workRequest.includes('length < 10'), true);
-assert.equal(workRequest.includes('title={successTitle}'), true);
+// Client reasons and targets are values the backend DTO accepts.
+const backendReasons = enumValues('ReportReason');
+assert.deepEqual(reports.REPORT_REASONS.map((r) => r.id).sort(), [...backendReasons].sort());
+for (const target of ['post_comment', 'work_request', 'post']) {
+  assert.ok(enumValues('ReportTargetType').includes(target), target);
+}
+assert.match(reportsController, /@Controller\('reports'\)/);
+assert.match(reportsController, /@Post\(\)\s*@HttpCode\(201\)/);
 
-const submitReport = between(
-  workRequest,
-  'const submitReport = async () => {',
-  'const submitDeliveryNote',
+// Send guard: a reason is required; "other" needs a 10-character explanation.
+assert.equal(reports.reportCanSend(null, 'long enough details'), false);
+assert.equal(reports.reportCanSend('spam', ''), true);
+assert.equal(reports.reportCanSend('other', ' short    '), false);
+assert.equal(reports.reportCanSend('other', 'ten chars!'), true);
+assert.equal(reports.reportCanSend('spam', 'x'.repeat(1001)), false);
+
+// A confirmed report sends the trimmed payload to POST /reports.
+api.setApiHandler(async () => ({}));
+const sent = await reports.submitContentReport({
+  targetType: 'work_request',
+  targetId: TARGET,
+  reason: 'scam_or_fraud',
+  details: '  asked to pay off-platform  ',
+});
+assert.deepEqual(sent, { outcome: 'sent' });
+const call = api.apiCalls.at(-1);
+assert.equal(call.path, '/reports');
+assert.equal(call.init.method, 'POST');
+assert.deepEqual(call.init.acceptedStatuses, [200, 201]);
+assert.deepEqual(JSON.parse(call.init.body), {
+  targetType: 'work_request',
+  targetId: TARGET,
+  reason: 'scam_or_fraud',
+  details: 'asked to pay off-platform',
+});
+
+await reports.submitContentReport({ targetType: 'post', targetId: TARGET, reason: 'spam', details: '   ' });
+assert.equal('details' in JSON.parse(api.apiCalls.at(-1).init.body), false, 'blank details are omitted');
+
+api.setApiHandler(async () => ({ alreadyReported: true }));
+assert.deepEqual(
+  await reports.submitContentReport({ targetType: 'post', targetId: TARGET, reason: 'spam', details: '' }),
+  { outcome: 'already' },
 );
-assert.equal(submitReport.includes('setBusy'), false);
-assert.equal(submitReport.includes('apiRequest'), false);
-assert.equal(submitReport.includes('fetch('), false);
-assert.equal(submitReport.includes('setReportSubmitting'), true);
-assert.equal(submitReport.includes('Updating request'), false);
 
+const failures = [
+  [new ApiError(404, 'gone'), 'unavailable'],
+  [new ApiError(400, 'own', { code: 'REPORT_OWN_CONTENT' }), 'own'],
+  [new ApiError(400, 'bad request'), 'unconfirmed'],
+  [new ApiError(429, 'slow down'), 'limited'],
+  [new ApiError(500, 'server'), 'unconfirmed'],
+  [new TypeError('Network request failed'), 'unconfirmed'],
+];
+for (const [error, outcome] of failures) {
+  api.setApiHandler(async () => {
+    throw error;
+  });
+  const result = await reports.submitContentReport({
+    targetType: 'post_comment',
+    targetId: TARGET,
+    reason: 'harassment',
+    details: '',
+  });
+  assert.deepEqual(result, { outcome }, error.message);
+  assert.equal(reports.reportResultMessage(result).confirmed, false, `${outcome} never claims success`);
+}
+
+// Only sent/already confirm; their copy resolves in both languages.
+for (const locale of ['en', 'ar']) {
+  setAppliedLocale(locale);
+  const ok = reports.reportResultMessage({ outcome: 'sent' });
+  assert.equal(ok.confirmed, true);
+  assert.equal(reports.reportResultMessage({ outcome: 'already' }).confirmed, true);
+  const unconfirmed = reports.reportResultMessage({ outcome: 'unconfirmed' });
+  assert.notEqual(unconfirmed.title, ok.title);
+  if (locale === 'ar') assert.match(ok.title + unconfirmed.message, /[\u0600-\u06FF]/);
+}
+setAppliedLocale('en');
+assert.equal(reports.reportResultMessage({ outcome: 'sent' }).title, 'Report sent');
+assert.equal(
+  reports.reportResultMessage({ outcome: 'unconfirmed' }).message,
+  "We couldn't confirm your report was sent. Try again.",
+);
+assert.equal(
+  reports.reportResultMessage({ outcome: 'own' }, 'user').message,
+  'You cannot report your own account.',
+);
+
+// Screens submit through the real client and keep the sheet open unless confirmed.
+function assertReportSubmit(block, targetType) {
+  assert.match(block, /await submitContentReport\(\{/);
+  assert.ok(block.includes(`targetType${targetType ? `: '${targetType}'` : ''},`), targetType ?? 'targetType');
+  assert.match(block, /if \(message\.confirmed \|\| result\.outcome === 'unavailable'/);
+  const success = block.indexOf('if (message.confirmed');
+  const elseBranch = block.indexOf('} else {', success);
+  assert.ok(elseBranch > success, 'unconfirmed results take the notice branch');
+  assert.match(block.slice(elseBranch), /setReportNotice\(message\.message\)|setNotice\(message\.message\)/);
+  assert.equal(block.slice(elseBranch).includes('SuccessOpen(true)'), false);
+  assert.match(block, /finally \{/);
+  assert.doesNotMatch(block, /fetch\(|apiRequest/);
+  for (const overclaim of ['Report Submitted', 'Our team has received', 'Successfully reported', 'Report captured']) {
+    assert.equal(block.includes(overclaim), false, overclaim);
+  }
+}
+
+const submitReport = between(workRequest, 'const submitReport = async () => {', 'const submitDeliveryNote');
+assertReportSubmit(submitReport, 'work_request');
+assert.match(submitReport, /reportCanSend\(reportReason, description\)/);
+assert.match(submitReport, /reportSubmittingRef\.current\) return;|reportSubmittingRef\.current \|\| !request\) return;/);
+assert.equal(submitReport.includes('setBusy'), false);
+assert.equal(submitReport.includes('setReportSubmitting(true)'), true);
+assert.equal(workRequest.includes("case 'report':"), true);
+assertCopy(workRequest, 'shell.sendReport', 'Send Report');
+assert.match(workRequest, /disabled=\{reportSubmitting \|\| !reportCanSend\(reportReason, reportText\)\}/);
+assert.equal(workRequest.includes('title={successTitle}'), true);
 assert.equal(
   workRequest.includes("message={uploadingAttachment ? 'Uploading file…' : 'Updating request…'}"),
   true,
 );
-
-assertHonestReport(postDetail, 'Describe the issue...');
-assert.equal(postDetail.includes('>Report<'), true);
-assert.equal(postDetail.includes('const REPORT_MIN_CHARS = 10;'), true);
 
 const submitComment = between(
   postDetail,
   'const submitCommentReport = useCallback(async () => {',
   'if (loading && !post)',
 );
-assert.equal(submitComment.includes('apiRequest'), false);
-assert.equal(submitComment.includes('fetch('), false);
-assert.equal(submitComment.includes('postsApi'), false);
+assertReportSubmit(submitComment, 'post_comment');
 assert.equal(submitComment.includes('reportBusyRef'), true);
-assert.equal(submitComment.includes('/comments/:commentId/report'), true);
+assert.equal(submitComment.includes('postsApi'), false);
+assert.match(postDetail, /<ContentReportSheet[\s\S]*?targetType="post"[\s\S]*?targetId=\{post\.id\}/);
+
+const sheetSend = between(reportSheet, 'const send = async () => {', 'return (');
+assertReportSubmit(sheetSend);
+assert.match(sheetSend, /reportResultMessage\(result, targetType\)/);
+assertCopy(reportSheet, 'shell.sendReport', 'Send Report');
 
 assert.equal(notifications.includes("t('auth.stayInLoop')"), true);
 assert.equal(notifications.includes("t('auth.enableNotifications')"), true);

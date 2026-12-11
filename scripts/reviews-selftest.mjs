@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertCopy } from './i18n-selftest-helpers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -30,11 +31,12 @@ const summary = read('src/utils/reviewSummary.ts');
 const pkg = read('package.json');
 const client = read('src/lib/apiClient.ts');
 
-assert.match(composer, /Submit review\?/);
-assert.match(composer, /won't be able to edit this review after submitting/);
-assert.match(
+assertCopy(composer, 'work.submitReviewTitle', 'Submit review?');
+assertCopy(composer, 'work.submitReviewBody', "You won't be able to edit this review after submitting.");
+assertCopy(
   composer,
-  /Your review will stay private until the other person submits theirs/,
+  'work.reviewPrivacy',
+  'Your review will stay private until the other person submits theirs or the 14-day review period ends.',
 );
 assert.match(composer, /maxLength=\{2000\}/);
 assert.match(composer, /rating < 1/);
@@ -61,9 +63,11 @@ assert.match(jobs, /userIdRef\.current !== forUser/);
 assert.match(reviews, /boundTarget/);
 assert.match(reviews, /boundRole/);
 assert.match(reviews, /loadGen/);
-assert.match(reviews, /No reviews yet/);
-assert.match(reviews, /As Talent/);
-assert.match(reviews, /As Client/);
+assertCopy(reviews, 'profile.reviewsAfterWork', 'No reviews yet. Reviews appear here after completed work.');
+assertCopy(reviews, 'profile.asTalent', 'As Talent', { via: 'label' });
+assertCopy(reviews, 'profile.asClient', 'As Client', { via: 'label' });
+assert.match(reviews, /\{ value: 'provider', labelKey: 'profile\.asTalent' \}/);
+assert.match(reviews, /\{ value: 'client', labelKey: 'profile\.asClient' \}/);
 assert.match(reviews, /useState<RoleFilter>\('all'\)/);
 assert.match(reviews, /forRole === 'all'/);
 assert.match(reviews, /refreshMe\(token\)/);
@@ -73,7 +77,7 @@ assert.match(ownProfile, /refreshMe\(token\)/);
 assert.match(ownProfile, /accessTokenSubject\(token\) === user\.id/);
 assert.equal(reviews.includes('headlineRole'), false);
 assert.equal(reviews.includes('accountType'), false);
-assert.match(header, /No reviews yet/);
+assertCopy(header, 'nav.noReviews', 'No reviews yet');
 assert.match(header, /reviewCountLabel/);
 assert.match(header, /overallAggregate/);
 assert.equal(header.includes('secondaryAggregate'), false);
@@ -89,8 +93,8 @@ assert.match(services, /reviewSummary/);
 assert.match(services, /ratingFields\(api\.reviewSummary\)/);
 assert.match(services, /\/services\/\$\{serviceId\}\/reviews/);
 assert.equal(services.includes('overallAggregate'), false);
-assert.match(exploreServiceCard, /No reviews yet/);
-assert.match(reviewSummary, /No reviews yet/);
+assertCopy(exploreServiceCard, 'nav.noReviews', 'No reviews yet');
+assertCopy(reviewSummary, 'nav.noReviews', 'No reviews yet');
 assert.match(exploreTalentCard, /talent\.reviewCount/);
 assert.match(search, /talent\.reviewCount/);
 assert.match(search, /service\.reviewCount/);

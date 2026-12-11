@@ -12,6 +12,7 @@ import {
   releaseGuestHomeSectionPending,
   shouldClearGuestHomeRefresh,
 } from '../src/lib/guestHomeSections.ts';
+import { assertCopy } from './i18n-selftest-helpers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -141,13 +142,15 @@ assert.equal(homeScreen.includes('Promise.all'), false);
 const signedInHome = read('src/screens/home/HomeScreen.tsx');
 assert.match(signedInHome, /jobsLoading/);
 assert.match(signedInHome, /resolveHomeSectionAppearance/);
-assert.ok(
-  signedInHome.indexOf('const [jobsLoading, setJobsLoading] = useState(true)') <
-    signedInHome.indexOf('No open job listings yet.'),
-);
-assert.ok(
-  signedInHome.indexOf("jobsAppearance === 'empty'") <
-    signedInHome.indexOf('No open job listings yet.'),
+assertCopy(signedInHome, 'discover.noJobs', 'No open job listings yet.');
+const noJobsAt = signedInHome.indexOf("t('discover.noJobs')");
+assert.ok(signedInHome.indexOf('const [jobsLoading, setJobsLoading] = useState(true)') < noJobsAt);
+// The empty copy renders only inside the resolved "empty" appearance branch.
+const emptyBranchAt = signedInHome.lastIndexOf("jobsAppearance === 'empty'", noJobsAt);
+assert.ok(emptyBranchAt !== -1);
+assert.equal(
+  signedInHome.slice(emptyBranchAt + "jobsAppearance === 'empty'".length, noJobsAt).includes('jobsAppearance'),
+  false,
 );
 
 console.log('guest-home-sections-selftest ok');

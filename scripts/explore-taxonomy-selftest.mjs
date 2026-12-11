@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertCopy } from './i18n-selftest-helpers.mjs';
 import {
   EXPLORE_MAX_CATEGORY_FILTERS,
   acceptExploreResponse,
@@ -154,15 +155,20 @@ assert.equal(screen.includes('exploreFilterParams'), true);
 assert.equal(screen.includes('exploreTaxonomyKey'), true);
 assert.equal(screen.includes('taxonomyByTab'), true);
 assert.equal(screen.includes('requestGen.current[target] !== gen'), true);
-assert.equal(screen.includes('No matches for these filters.'), true);
-assert.equal(screen.includes('Try another search or city.'), true);
+assertCopy(screen, 'discover.noFilterMatches', 'No matches for these filters.');
+assertCopy(screen, 'discover.tryAnother', 'Try another search or city.');
+// Active category filters explain the empty state; otherwise suggest a new search.
+assert.equal(
+  screen.includes("taxonomyActive ? t('discover.noFilterMatches') : t('discover.tryAnother')"),
+  true,
+);
 assert.equal(screen.includes('Search skills'), false);
 assert.equal(screen.includes('supabase.from'), false);
 assert.equal(screen.includes('skillIds'), false);
 assert.equal(filters.includes('supabase.from'), false);
 assert.equal(filters.includes('loadTaxonomy'), true);
 assert.equal(filters.includes('categoriesForExploreTab'), true);
-assert.equal(chips.includes('Clear filters'), true);
+assertCopy(chips, 'explore.clearFilters', 'Clear filters');
 assert.equal(filters.includes('ExploreTaxonomyChipRow'), true);
 assert.equal(filters.includes('Skill filters'), false);
 assert.equal(filters.includes('ExploreSkillFilterSheet'), false);
@@ -181,7 +187,8 @@ assert.equal(listOpen.includes('skillIds'), false);
 assert.equal(listOpen.includes("qs.set('status', 'open')"), true);
 
 const filterStart = screen.indexOf('<ExploreTaxonomyFilters');
-const errorStart = screen.indexOf('Could not load');
+const errorStart = screen.indexOf("t('discover.loadFailed'");
+assertCopy(screen, 'discover.loadFailed', 'Could not load {tab}');
 assert.equal(filterStart > 0 && filterStart < errorStart, true);
 
 console.log('explore taxonomy selftest passed');

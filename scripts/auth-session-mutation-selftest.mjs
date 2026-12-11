@@ -4,6 +4,11 @@
  * Run: node --no-warnings --experimental-strip-types scripts/auth-session-mutation-selftest.mjs
  */
 import assert from 'node:assert/strict';
+import { register } from 'node:module';
+
+register(new URL('./ts-selftest-loader.mjs', import.meta.url), {
+  parentURL: import.meta.url,
+});
 
 const mem = new Map();
 globalThis.localStorage = {

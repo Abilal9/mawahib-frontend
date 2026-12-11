@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readBackend } from './backend-checkout.mjs';
 import { getMediaCacheKey } from '../src/lib/mediaCacheKey.ts';
 import { shouldClearMediaImageCache } from '../src/lib/mediaCacheOwner.ts';
 import {
@@ -19,9 +20,7 @@ import {
 } from '../src/lib/mergeChatMessages.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const backend = join(root, '..', 'mawahib-backend');
 const read = (path) => readFileSync(join(root, path), 'utf8');
-const readBackend = (path) => readFileSync(join(backend, path), 'utf8');
 
 function signed(path, exp) {
   const payload = Buffer.from(JSON.stringify({ exp })).toString('base64url');

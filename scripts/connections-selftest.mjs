@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertCopy } from './i18n-selftest-helpers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -16,9 +17,9 @@ const profile = read('src/screens/profile/UserProfileScreen.tsx');
 assert.equal(connectionsScreen.includes('visitorConnections'), false);
 assert.equal(connectionsScreen.includes('[] as User[]'), false);
 assert.equal(connectionsScreen.includes('listMutual'), true);
-assert.equal(connectionsScreen.includes('Mutual Connections'), true);
-assert.equal(connectionsScreen.includes('No mutual connections yet.'), true);
-assert.equal(connectionsScreen.includes('Showing only connections you share.'), true);
+assertCopy(connectionsScreen, 'profile.mutualCount', 'Mutual Connections ({count})');
+assertCopy(connectionsScreen, 'profile.noMutual', 'No mutual connections yet.');
+assertCopy(connectionsScreen, 'profile.sharedConnections', 'Showing only connections you share.');
 assert.equal(connectionsScreen.includes('openUserProfile'), true);
 assert.equal(connectionsScreen.includes('connectedUsers'), true);
 
@@ -194,6 +195,6 @@ assert.equal(
   true,
 );
 assert.equal(connectionsScreen.includes('visitorHeaderPending'), true);
-assert.equal(connectionsScreen.includes('No mutual connections yet.'), true);
+assertCopy(connectionsScreen, 'profile.noMutual', 'No mutual connections yet.');
 
 console.log('connections-selftest ok');

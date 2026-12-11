@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertCopy } from './i18n-selftest-helpers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
@@ -21,10 +22,12 @@ const bookmark = read('src/components/ui/BookmarkButton.tsx');
 const pkg = read('package.json');
 const app = read('src/navigation/AuthenticatedProviders.tsx');
 
-assert.match(sidebar, /label: 'My Connections'/);
-assert.match(sidebar, /label: 'Saved', route: 'Saved'/);
+assertCopy(sidebar, 'nav.connections', 'My Connections', { via: 'label' });
+assertCopy(sidebar, 'nav.saved', 'Saved', { via: 'label' });
+assert.match(sidebar, /label: 'nav\.saved', route: 'Saved'/);
+assert.match(sidebar, /\{t\(item\.label\)\}/);
 assert.ok(
-  sidebar.indexOf("label: 'My Connections'") < sidebar.indexOf("label: 'Saved'"),
+  sidebar.indexOf("label: 'nav.connections'") < sidebar.indexOf("label: 'nav.saved'"),
 );
 assert.match(sidebar, /bookmark-outline/);
 assert.equal(sidebar.includes("route: 'SavedPosts'"), false);
