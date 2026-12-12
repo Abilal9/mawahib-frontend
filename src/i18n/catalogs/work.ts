@@ -538,7 +538,7 @@ export const workCatalog = {
     'work.yourRating': 'تقييمك',
     'work.starLabel': '{count} نجوم',
     'work.rateStars': '{count} نجوم',
-    'work.rateStar': 'نجمة واحدة
+    'work.rateStar': '{count} نجمة',
     'work.reviewPlaceholder': 'شارك تفاصيل تجربتك...',
     'work.photosOptional': 'صور (اختياري · حتى {count})',
     'work.photoLimit': 'يمكنك إضافة ما يصل إلى {count} صور.',
