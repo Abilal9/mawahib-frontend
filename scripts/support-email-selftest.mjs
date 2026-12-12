@@ -61,7 +61,9 @@ assert.match(supportFn, /openSupportEmail/);
 assert.equal(supportFn.includes('confirmDeletion'), false);
 assert.equal(supportFn.includes('cancelDeletionRequest'), false);
 assert.equal(supportFn.includes('createDeletionRequest'), false);
-assert.match(screen, /Copy email address/);
+assert.match(screen, /t\('delete\.copyAddress'\)/);
 assert.equal(screen.includes('mailto:support@mawahib.io?'), false);
+const catalog = readFileSync(new URL('../src/i18n/catalogs/shell.ts', import.meta.url), 'utf8');
+assert.match(catalog, /'delete\.copyAddress': 'Copy email address'/);
 
 console.log('support-email-selftest ok');

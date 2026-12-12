@@ -1,4 +1,4 @@
-import { reviewCountLabel as localizedReviewCount } from '../i18n/runtime';
+import { getAppliedLocale, reviewCountLabel as localizedReviewCount, t } from '../i18n/runtime';
 
 export interface ReviewAggregate {
   average: number | null;
@@ -55,11 +55,12 @@ export function reviewByLabel(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  const formatted = date.toLocaleDateString('en-US', {
+  const locale = getAppliedLocale() === 'ar' ? 'ar' : 'en-US';
+  const formatted = date.toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
   });
-  return `Review by ${formatted}`;
+  return t('work.reviewBy', { date: formatted });
 }
 
 export function ratingFields(aggregate: ReviewAggregate | null | undefined): {

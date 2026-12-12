@@ -1259,7 +1259,7 @@ export default function WorkRequestDetailScreen({
         reason: reportReason,
         details: description,
       });
-      const message = reportResultMessage(result);
+      const message = reportResultMessage(result, 'work_request');
       if (message.confirmed || result.outcome === 'unavailable') {
         setReportOpen(false);
         setReportReason(null);
@@ -2294,7 +2294,7 @@ export default function WorkRequestDetailScreen({
           >
             <View style={styles.sheetHandle} />
             <Text style={styles.modalTitle}>{t('shell.reportRequest')}</Text>
-            <Text style={styles.reportDescription}>{t('shell.reportHelp')}</Text>
+            <Text style={styles.reportDescription}>{t('shell.reportRequestHelp')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
               {REPORT_REASONS.map((item) => (
                 <TouchableOpacity

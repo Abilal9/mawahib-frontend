@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography } from '../../theme';
+import { t } from '../../i18n/runtime';
 import { reviewByLabel } from '../../utils/reviewSummary';
 import { HIDDEN_BY_MAWAHIB } from '../../lib/hiddenContent';
 
@@ -50,8 +51,16 @@ export default function EngagementReviewPrompt({
   if (reviewed) {
     return (
       <View style={styles.wrap}>
-        <Text style={styles.label}>Submitted</Text>
-        <View style={styles.row}>
+        <Text style={styles.label}>{t('work.submitted')}</Text>
+        <View
+          style={styles.row}
+          accessible
+          accessibilityLabel={
+            (existingRating ?? 0) === 1
+              ? t('work.rateStar', { count: existingRating ?? 0 })
+              : t('work.rateStars', { count: existingRating ?? 0 })
+          }
+        >
           {[1, 2, 3, 4, 5].map((v) => (
             <Ionicons
               key={v}
@@ -64,10 +73,7 @@ export default function EngagementReviewPrompt({
         {staffHidden ? (
           <Text style={styles.label}>{HIDDEN_BY_MAWAHIB}</Text>
         ) : published ? null : (
-          <Text style={styles.label}>
-            Your review will stay private until the other person submits theirs
-            or the 14-day review period ends.
-          </Text>
+          <Text style={styles.label}>{t('work.reviewPrivacy')}</Text>
         )}
       </View>
     );
@@ -76,7 +82,7 @@ export default function EngagementReviewPrompt({
   if (!canSubmit) {
     return (
       <View style={styles.wrap}>
-        <Text style={styles.label}>Review period ended</Text>
+        <Text style={styles.label}>{t('work.reviewEnded')}</Text>
       </View>
     );
   }
@@ -85,16 +91,16 @@ export default function EngagementReviewPrompt({
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>Leave a review</Text>
+      <Text style={styles.label}>{t('work.leaveReview')}</Text>
       {deadline ? <Text style={styles.label}>{deadline}</Text> : null}
-      <Text style={styles.label}>How was it working with {otherName}?</Text>
+      <Text style={styles.label}>{t('work.howWithName', { name: otherName })}</Text>
       <View style={styles.row}>
         {[1, 2, 3, 4, 5].map((v) => (
           <TouchableOpacity
             key={v}
             hitSlop={8}
             activeOpacity={0.75}
-            accessibilityLabel={`Rate ${v} star${v === 1 ? '' : 's'}`}
+            accessibilityLabel={v === 1 ? t('work.rateStar', { count: v }) : t('work.rateStars', { count: v })}
             onPress={(e) => {
               e.stopPropagation?.();
               setPreview(v);
